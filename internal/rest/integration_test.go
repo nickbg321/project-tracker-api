@@ -3,70 +3,23 @@
 package rest_test
 
 import (
-	"context"
 	"fmt"
 	"net/http"
 	"net/url"
-	"os"
 	"slices"
-	"strings"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	"projects-and-tasks-api/internal/api"
-	"projects-and-tasks-api/internal/dbmigrate"
+	"projects-and-tasks-api/internal/dbtest"
 	"projects-and-tasks-api/internal/service"
 )
 
-// newDatabase returns the URL of a new, empty database, so tests can run in
-// parallel.
-func newDatabase(t *testing.T) string {
-	t.Helper()
-	t.Parallel()
-	ctx := context.Background()
+func newDatabase(t *testing.T) string { return dbtest.NewDatabase(t) }
 
-	adminURL := os.Getenv("TEST_DATABASE_URL")
-	if adminURL == "" {
-		t.Fatal("TEST_DATABASE_URL is not set; use make test-integration")
-	}
-	admin, err := pgx.Connect(ctx, adminURL)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer admin.Close(ctx)
-	name := "test_" + strings.ReplaceAll(uuid.NewString(), "-", "")
-	if _, err := admin.Exec(ctx, "CREATE DATABASE "+name); err != nil {
-		t.Fatal(err)
-	}
-
-	u, err := url.Parse(adminURL)
-	if err != nil {
-		t.Fatal(err)
-	}
-	u.Path = "/" + name
-	return u.String()
-}
-
-// newStore returns a store on its own freshly migrated database.
-func newStore(t *testing.T) service.Store {
-	t.Helper()
-	ctx, databaseURL := context.Background(), newDatabase(t)
-	for range 2 { // the second run must be a harmless no-op
-		if err := dbmigrate.Up(ctx, databaseURL); err != nil {
-			t.Fatal(err)
-		}
-	}
-	pool, err := pgxpool.New(ctx, databaseURL)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(pool.Close)
-	return service.NewStore(pool)
-}
+func newStore(t *testing.T) service.Store { return dbtest.NewStore(t, nil) }
 
 // newAPI returns the API on its own freshly migrated database.
 func newAPI(t *testing.T) http.Handler {

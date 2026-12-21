@@ -57,6 +57,54 @@ func (q *Queries) CountTasks(ctx context.Context, arg CountTasksParams) (int64, 
 	return count, err
 }
 
+const countTasksOfProjects = `-- name: CountTasksOfProjects :many
+SELECT project_id, count(*) AS total FROM tasks
+WHERE project_id = ANY($1::uuid[])
+  AND ($2::text IS NULL OR description ILIKE $2)
+  AND ($3::text IS NULL OR status = $3)
+  AND ($4::boolean IS NULL OR
+       COALESCE(due_date < (now() AT TIME ZONE 'UTC')::date AND status <> 'done', false)::boolean = $4)
+GROUP BY project_id
+`
+
+type CountTasksOfProjectsParams struct {
+	ProjectIds []uuid.UUID
+	Search     *string
+	Status     *string
+	Overdue    *bool
+}
+
+type CountTasksOfProjectsRow struct {
+	ProjectID uuid.UUID
+	Total     int64
+}
+
+// Projects without matching tasks are left out.
+func (q *Queries) CountTasksOfProjects(ctx context.Context, arg CountTasksOfProjectsParams) ([]CountTasksOfProjectsRow, error) {
+	rows, err := q.db.Query(ctx, countTasksOfProjects,
+		arg.ProjectIds,
+		arg.Search,
+		arg.Status,
+		arg.Overdue,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CountTasksOfProjectsRow{}
+	for rows.Next() {
+		var i CountTasksOfProjectsRow
+		if err := rows.Scan(&i.ProjectID, &i.Total); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const createTask = `-- name: CreateTask :one
 INSERT INTO tasks (project_id, description, due_date, status) VALUES ($1, $2, $3, $4)
 RETURNING id, project_id, description, due_date, status, created_at, updated_at, COALESCE(due_date < (now() AT TIME ZONE 'UTC')::date AND status <> 'done', false)::boolean AS overdue
@@ -206,6 +254,79 @@ func (q *Queries) ListTasks(ctx context.Context, arg ListTasksParams) ([]ListTas
 	items := []ListTasksRow{}
 	for rows.Next() {
 		var i ListTasksRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.ProjectID,
+			&i.Description,
+			&i.DueDate,
+			&i.Status,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.Overdue,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listTasksOfProjects = `-- name: ListTasksOfProjects :many
+SELECT t.id, t.project_id, t.description, t.due_date, t.status, t.created_at, t.updated_at, COALESCE(t.due_date < (now() AT TIME ZONE 'UTC')::date AND t.status <> 'done', false)::boolean AS overdue
+FROM projects p CROSS JOIN LATERAL (
+    SELECT id, project_id, description, due_date, status, created_at, updated_at FROM tasks
+    WHERE project_id = p.id
+      AND ($1::text IS NULL OR description ILIKE $1)
+      AND ($2::text IS NULL OR status = $2)
+      AND ($3::boolean IS NULL OR
+           COALESCE(due_date < (now() AT TIME ZONE 'UTC')::date AND status <> 'done', false)::boolean = $3)
+    ORDER BY created_at DESC, id DESC
+    LIMIT $5 OFFSET $4
+) t
+WHERE p.id = ANY($6::uuid[])
+ORDER BY t.project_id, t.created_at DESC, t.id DESC
+`
+
+type ListTasksOfProjectsParams struct {
+	Search     *string
+	Status     *string
+	Overdue    *bool
+	Offset     int32
+	Limit      int32
+	ProjectIds []uuid.UUID
+}
+
+type ListTasksOfProjectsRow struct {
+	ID          uuid.UUID
+	ProjectID   uuid.UUID
+	Description string
+	DueDate     *time.Time
+	Status      string
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+	Overdue     bool
+}
+
+// The limit and offset apply to each project.
+func (q *Queries) ListTasksOfProjects(ctx context.Context, arg ListTasksOfProjectsParams) ([]ListTasksOfProjectsRow, error) {
+	rows, err := q.db.Query(ctx, listTasksOfProjects,
+		arg.Search,
+		arg.Status,
+		arg.Overdue,
+		arg.Offset,
+		arg.Limit,
+		arg.ProjectIds,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListTasksOfProjectsRow{}
+	for rows.Next() {
+		var i ListTasksOfProjectsRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.ProjectID,

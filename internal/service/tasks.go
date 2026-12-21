@@ -51,8 +51,11 @@ type TaskQuery struct {
 	PageRequest
 }
 
+// Validate reports values that the methods taking a TaskQuery reject.
+func (q TaskQuery) Validate() error { return check(q) }
+
 func (s *Service) ListTasks(ctx context.Context, projectID uuid.UUID, q TaskQuery) (Page[Task], error) {
-	if err := check(q); err != nil {
+	if err := q.Validate(); err != nil {
 		return Page[Task]{}, err
 	}
 	if _, err := s.GetProject(ctx, projectID); err != nil {
@@ -78,6 +81,47 @@ func (s *Service) ListTasks(ctx context.Context, projectID uuid.UUID, q TaskQuer
 		items[i] = toTask(db.GetTaskRow(row))
 	}
 	return Page[Task]{Items: items, Total: total, Limit: limit, Offset: offset}, nil
+}
+
+// TasksByProject lists the tasks of many projects at once, newest first. The
+// limit and offset apply to each project. Projects that have no matching tasks,
+// or do not exist, are missing from the result.
+func (s *Service) TasksByProject(ctx context.Context, projectIDs []uuid.UUID, q TaskQuery) (map[uuid.UUID][]Task, error) {
+	if err := q.Validate(); err != nil {
+		return nil, err
+	}
+	limit, offset := q.values()
+	rows, err := s.store.ListTasksOfProjects(ctx, db.ListTasksOfProjectsParams{
+		ProjectIds: projectIDs, Search: searchPattern(q.Q), Status: (*string)(q.Status), Overdue: q.Overdue,
+		Limit: limit, Offset: offset,
+	})
+	if err != nil {
+		return nil, err
+	}
+	tasks := map[uuid.UUID][]Task{}
+	for _, row := range rows {
+		tasks[row.ProjectID] = append(tasks[row.ProjectID], toTask(db.GetTaskRow(row)))
+	}
+	return tasks, nil
+}
+
+// TaskCountsByProject counts the matches of many projects at once, on all pages.
+// Projects without any are missing from the result.
+func (s *Service) TaskCountsByProject(ctx context.Context, projectIDs []uuid.UUID, q TaskQuery) (map[uuid.UUID]int64, error) {
+	if err := q.Validate(); err != nil {
+		return nil, err
+	}
+	rows, err := s.store.CountTasksOfProjects(ctx, db.CountTasksOfProjectsParams{
+		ProjectIds: projectIDs, Search: searchPattern(q.Q), Status: (*string)(q.Status), Overdue: q.Overdue,
+	})
+	if err != nil {
+		return nil, err
+	}
+	counts := make(map[uuid.UUID]int64, len(rows))
+	for _, row := range rows {
+		counts[row.ProjectID] = row.Total
+	}
+	return counts, nil
 }
 
 func (s *Service) CreateTask(ctx context.Context, projectID uuid.UUID, in TaskInput) (Task, error) {

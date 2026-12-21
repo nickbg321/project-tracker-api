@@ -14,11 +14,14 @@ type Querier interface {
 	CountProjectTasks(ctx context.Context, projectID uuid.UUID) (CountProjectTasksRow, error)
 	CountProjects(ctx context.Context, arg CountProjectsParams) (int64, error)
 	CountTasks(ctx context.Context, arg CountTasksParams) (int64, error)
+	// Projects without matching tasks are left out.
+	CountTasksOfProjects(ctx context.Context, arg CountTasksOfProjectsParams) ([]CountTasksOfProjectsRow, error)
 	CreateProject(ctx context.Context, arg CreateProjectParams) (Project, error)
 	CreateTask(ctx context.Context, arg CreateTaskParams) (CreateTaskRow, error)
 	DeleteProject(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteTask(ctx context.Context, arg DeleteTaskParams) (int64, error)
 	GetProject(ctx context.Context, id uuid.UUID) (Project, error)
+	GetProjects(ctx context.Context, ids []uuid.UUID) ([]Project, error)
 	GetTask(ctx context.Context, arg GetTaskParams) (GetTaskRow, error)
 	// "search" is an ILIKE pattern. Null filters match everything. Keep the
 	// conditions identical in both queries.
@@ -26,6 +29,8 @@ type Querier interface {
 	// A task is overdue when its due date is before today in UTC and it is not done.
 	// sqlc has no query fragments, so keep the expression identical in every query.
 	ListTasks(ctx context.Context, arg ListTasksParams) ([]ListTasksRow, error)
+	// The limit and offset apply to each project.
+	ListTasksOfProjects(ctx context.Context, arg ListTasksOfProjectsParams) ([]ListTasksOfProjectsRow, error)
 	// Makes other changes to this project's tasks wait until the transaction ends.
 	LockProject(ctx context.Context, id uuid.UUID) (string, error)
 	// Leaves updated_at alone: it is the time of the last edit to the project itself.

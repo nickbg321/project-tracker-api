@@ -39,26 +39,63 @@ type ProjectQuery struct {
 	PageRequest
 }
 
+// Validate reports values that the methods taking a ProjectQuery reject.
+func (q ProjectQuery) Validate() error { return check(q) }
+
+// ListProjects returns a page of projects with its total. Use FindProjects or
+// CountProjects when only one of the two is needed.
 func (s *Service) ListProjects(ctx context.Context, q ProjectQuery) (Page[Project], error) {
-	if err := check(q); err != nil {
+	items, err := s.FindProjects(ctx, q)
+	if err != nil {
+		return Page[Project]{}, err
+	}
+	total, err := s.CountProjects(ctx, q)
+	if err != nil {
 		return Page[Project]{}, err
 	}
 	limit, offset := q.values()
-	status := (*string)(q.Status)
-	search := searchPattern(q.Q)
-	rows, err := s.store.ListProjects(ctx, db.ListProjectsParams{Search: search, Status: status, Limit: limit, Offset: offset})
-	if err != nil {
-		return Page[Project]{}, err
+	return Page[Project]{Items: items, Total: total, Limit: limit, Offset: offset}, nil
+}
+
+// FindProjects returns the projects on one page, newest first.
+func (s *Service) FindProjects(ctx context.Context, q ProjectQuery) ([]Project, error) {
+	if err := q.Validate(); err != nil {
+		return nil, err
 	}
-	total, err := s.store.CountProjects(ctx, db.CountProjectsParams{Search: search, Status: status})
+	limit, offset := q.values()
+	rows, err := s.store.ListProjects(ctx, db.ListProjectsParams{
+		Search: searchPattern(q.Q), Status: (*string)(q.Status), Limit: limit, Offset: offset,
+	})
 	if err != nil {
-		return Page[Project]{}, err
+		return nil, err
 	}
 	items := make([]Project, len(rows))
 	for i, row := range rows {
 		items[i] = toProject(row)
 	}
-	return Page[Project]{Items: items, Total: total, Limit: limit, Offset: offset}, nil
+	return items, nil
+}
+
+// CountProjects counts the matches on all pages.
+func (s *Service) CountProjects(ctx context.Context, q ProjectQuery) (int64, error) {
+	if err := q.Validate(); err != nil {
+		return 0, err
+	}
+	return s.store.CountProjects(ctx, db.CountProjectsParams{Search: searchPattern(q.Q), Status: (*string)(q.Status)})
+}
+
+// ProjectsByID finds many projects at once. Those that do not exist are missing
+// from the result.
+func (s *Service) ProjectsByID(ctx context.Context, ids []uuid.UUID) (map[uuid.UUID]Project, error) {
+	rows, err := s.store.GetProjects(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	projects := make(map[uuid.UUID]Project, len(rows))
+	for _, row := range rows {
+		projects[row.ID] = toProject(row)
+	}
+	return projects, nil
 }
 
 func (s *Service) CreateProject(ctx context.Context, in ProjectInput) (Project, error) {

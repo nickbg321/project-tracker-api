@@ -82,6 +82,37 @@ func (q *Queries) GetProject(ctx context.Context, id uuid.UUID) (Project, error)
 	return i, err
 }
 
+const getProjects = `-- name: GetProjects :many
+SELECT id, name, description, created_at, updated_at, status FROM projects WHERE id = ANY($1::uuid[])
+`
+
+func (q *Queries) GetProjects(ctx context.Context, ids []uuid.UUID) ([]Project, error) {
+	rows, err := q.db.Query(ctx, getProjects, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Project{}
+	for rows.Next() {
+		var i Project
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Description,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.Status,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listProjects = `-- name: ListProjects :many
 
 SELECT id, name, description, created_at, updated_at, status FROM projects

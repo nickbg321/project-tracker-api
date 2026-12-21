@@ -19,6 +19,9 @@ INSERT INTO projects (name, description) VALUES ($1, $2) RETURNING *;
 -- name: GetProject :one
 SELECT * FROM projects WHERE id = $1;
 
+-- name: GetProjects :many
+SELECT * FROM projects WHERE id = ANY(sqlc.arg('ids')::uuid[]);
+
 -- name: UpdateProject :one
 -- Null arguments keep the current value.
 UPDATE projects SET
