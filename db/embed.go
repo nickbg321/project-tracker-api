@@ -1,4 +1,4 @@
-// Package db holds the SQL sources; the generated Go code is in internal/db.
+// Package db holds the SQL sources and applies the migrations; the generated Go code is in internal/db.
 package db
 
 import "embed"

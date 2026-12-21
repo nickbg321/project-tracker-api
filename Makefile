@@ -48,7 +48,7 @@ dev: .env ## Start Postgres and the API with hot reload and a debugger
 
 seed: .env ## Fill the dev database with sample data (PROJECTS=20000)
 	docker compose up --wait -d postgres
-	docker compose run --rm --no-deps api go run -buildvcs=false ./cmd/api migrate
+	docker compose run --rm --no-deps api go run -buildvcs=false ./cmd/migrate
 	docker compose exec -T postgres psql -q -U app -d app -v projects=$(PROJECTS) < db/fixtures/dev.sql
 
 down: .env ## Stop the dev setup (keeps its data)

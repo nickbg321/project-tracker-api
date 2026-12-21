@@ -14,7 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"projects-and-tasks-api/internal/dbmigrate"
+	"projects-and-tasks-api/db"
 	"projects-and-tasks-api/internal/service"
 )
 
@@ -53,7 +53,7 @@ func NewStore(t *testing.T, tracer pgx.QueryTracer) service.Store {
 	t.Helper()
 	ctx, databaseURL := context.Background(), NewDatabase(t)
 	for range 2 { // the second run must be a harmless no-op
-		if err := dbmigrate.Up(ctx, databaseURL); err != nil {
+		if err := db.Migrate(ctx, databaseURL); err != nil {
 			t.Fatal(err)
 		}
 	}

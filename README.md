@@ -163,10 +163,11 @@ Settings come from environment variables, defined in `internal/config/config.go`
 The database user that runs the migrations must be allowed to create the `pg_trgm` extension, which search uses. It
 ships with Postgres.
 
-The service does not migrate on startup. Run the migrations on each deploy, before starting the new version:
+The service does not migrate on startup. The image also contains a separate `/migrate` binary; run it on each deploy,
+before starting the new version:
 
 ```sh
-docker run --rm -e DATABASE_URL="$DATABASE_URL" projects-and-tasks-api migrate
+docker run --rm -e DATABASE_URL="$DATABASE_URL" --entrypoint /migrate projects-and-tasks-api
 docker run -d -p 8080:8080 -e DATABASE_URL="$DATABASE_URL" projects-and-tasks-api
 ```
 

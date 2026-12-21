@@ -1,5 +1,4 @@
-// Package dbmigrate applies the embedded database migrations.
-package dbmigrate
+package db
 
 import (
 	"context"
@@ -10,19 +9,17 @@ import (
 	_ "github.com/jackc/pgx/v5/stdlib" // registers the "pgx" driver
 	"github.com/pressly/goose/v3"
 	"github.com/pressly/goose/v3/lock"
-
-	"projects-and-tasks-api/db"
 )
 
-// Up applies all pending migrations. A database lock makes concurrent runs safe.
-func Up(ctx context.Context, databaseURL string) error {
+// Migrate applies all pending migrations. A database lock makes concurrent runs safe.
+func Migrate(ctx context.Context, databaseURL string) error {
 	conn, err := sql.Open("pgx", databaseURL)
 	if err != nil {
 		return fmt.Errorf("opening database: %w", err)
 	}
 	defer conn.Close()
 
-	files, err := fs.Sub(db.Migrations, "migrations")
+	files, err := fs.Sub(Migrations, "migrations")
 	if err != nil {
 		return err
 	}

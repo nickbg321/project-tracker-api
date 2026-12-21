@@ -4,11 +4,11 @@ tmp_dir = "/tmp/air"
 [build]
 # Migrating here means a broken migration is reported like a build failure.
 # The gcflags turn off optimizations, so the debugger can see every variable.
-cmd = "go build -buildvcs=false -gcflags='all=-N -l' -o /tmp/air/api ./cmd/api && /tmp/air/api migrate"
+cmd = "go build -buildvcs=false -gcflags='all=-N -l' -o /tmp/air/ ./cmd/... && /tmp/air/migrate"
 # The app always runs under delve, without waiting for a debugger to attach.
 entrypoint = [
   "dlv", "exec", "--headless", "--listen=:2345", "--api-version=2",
-  "--accept-multiclient", "--continue", "/tmp/air/api", "--", "serve",
+  "--accept-multiclient", "--continue", "/tmp/air/api",
 ]
 include_ext = ["go", "sql"]
 include_dir = ["cmd", "db", "internal"]

@@ -1,9 +1,8 @@
-// Command api serves the projects and tasks API and migrates its database.
+// Command api serves the projects and tasks API.
 package main
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"log/slog"
 	"net"
@@ -18,7 +17,6 @@ import (
 	"github.com/labstack/echo/v5"
 
 	"projects-and-tasks-api/internal/config"
-	"projects-and-tasks-api/internal/dbmigrate"
 	"projects-and-tasks-api/internal/graphql"
 	"projects-and-tasks-api/internal/rest"
 	"projects-and-tasks-api/internal/service"
@@ -32,32 +30,16 @@ func main() {
 	defer stop()
 	context.AfterFunc(ctx, stop) // a second signal ends the process at once
 
-	if err := run(ctx, os.Args[1:], log); err != nil {
+	if err := run(ctx, log); err != nil {
 		log.Error("exiting", "error", err)
 		os.Exit(1)
 	}
 }
 
-func run(ctx context.Context, args []string, log *slog.Logger) error {
-	command := "serve"
-	if len(args) > 0 {
-		command = args[0]
-	}
-	if len(args) > 1 || (command != "serve" && command != "migrate") {
-		return errors.New("usage: api [serve|migrate]")
-	}
-
+func run(ctx context.Context, log *slog.Logger) error {
 	cfg, err := config.Load()
 	if err != nil {
 		return err
-	}
-
-	if command == "migrate" {
-		if err := dbmigrate.Up(ctx, cfg.DatabaseURL); err != nil {
-			return err
-		}
-		log.Info("database is up to date")
-		return nil
 	}
 	return serve(ctx, cfg, shutdownTimeout, log)
 }
