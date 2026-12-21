@@ -13,10 +13,13 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/99designs/gqlgen/graphql/playground"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/labstack/echo/v5"
 
 	"projects-and-tasks-api/internal/config"
 	"projects-and-tasks-api/internal/dbmigrate"
+	"projects-and-tasks-api/internal/graphql"
 	"projects-and-tasks-api/internal/rest"
 	"projects-and-tasks-api/internal/service"
 )
@@ -59,6 +62,18 @@ func run(ctx context.Context, args []string, log *slog.Logger) error {
 	return serve(ctx, cfg, shutdownTimeout, log)
 }
 
+// newServer returns the REST and GraphQL APIs. The settings and middleware of the
+// REST server, such as its time and size limits, apply to both.
+func newServer(svc *service.Service, ping func(context.Context) error, cfg config.Config, log *slog.Logger) http.Handler {
+	const path = "/graphql"
+	e := rest.New(svc, ping, cfg.RequestTimeout, log)
+	e.POST(path, echo.WrapHandler(graphql.NewHandler(svc, graphql.Options{Debug: cfg.Debug, Log: log})))
+	if cfg.Debug {
+		e.GET("/playground", echo.WrapHandler(playground.Handler("Projects and Tasks API", path)))
+	}
+	return e
+}
+
 // serve runs the API until ctx ends. Requests then get the grace period to
 // finish, and any that are still running after it are cancelled.
 func serve(ctx context.Context, cfg config.Config, grace time.Duration, log *slog.Logger) error {
@@ -74,7 +89,7 @@ func serve(ctx context.Context, cfg config.Config, grace time.Duration, log *slo
 		return pool.Ping(ctx)
 	}
 
-	handler := rest.New(service.New(service.NewStore(pool)), ping, cfg.RequestTimeout, log)
+	handler := newServer(service.New(service.NewStore(pool)), ping, cfg, log)
 
 	// Closing the pool waits for the queries that are still running, so requests
 	// must be cancelled first. Deferred calls run last to first.

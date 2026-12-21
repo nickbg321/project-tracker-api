@@ -1,5 +1,5 @@
 // Package service holds the rules for projects and tasks. It knows nothing
-// about HTTP, so every API (REST today) can share it.
+// about HTTP, so the REST and GraphQL APIs share it.
 package service
 
 import (

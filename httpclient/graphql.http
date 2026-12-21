@@ -1,0 +1,101 @@
+# Start the API with "make dev" and select the "local" environment.
+# Replace the IDs with ones from the responses of the create or list requests.
+@projectId = 24c71d51-96d4-f580-7c0a-a84b7553601f
+@taskId = 0190a000-0000-7000-8000-000000000002
+
+### Projects with their overdue tasks
+GRAPHQL {{host}}/graphql
+
+query {
+  projects(limit: 10) {
+    total
+    items {
+      id
+      name
+      status
+      tasks(overdue: true, limit: 5) {
+        total
+        items { id description dueDate }
+      }
+    }
+  }
+}
+
+### Search projects by name or description
+GRAPHQL {{host}}/graphql
+
+query {
+  projects(q: "relaunch", status: PENDING) {
+    items { id name }
+  }
+}
+
+### Get a project
+GRAPHQL {{host}}/graphql
+
+query {
+  project(id: "{{projectId}}") { id name description status createdAt updatedAt }
+}
+
+### Get a task and its project
+GRAPHQL {{host}}/graphql
+
+query {
+  task(projectId: "{{projectId}}", id: "{{taskId}}") { id description dueDate status overdue project { name } }
+}
+
+### Create a project (names are unique: change it to run this again, or you get project_name_taken)
+GRAPHQL {{host}}/graphql
+
+mutation {
+  createProject(input: {name: "Website relaunch", description: "New marketing site"}) { id name status }
+}
+
+### Update the project (fields you leave out keep their value)
+GRAPHQL {{host}}/graphql
+
+mutation {
+  updateProject(id: "{{projectId}}", input: {name: "Website relaunch 2027"}) { id name description }
+}
+
+### Create a task
+GRAPHQL {{host}}/graphql
+
+mutation {
+  createTask(projectId: "{{projectId}}", input: {description: "Write copy", dueDate: "2027-01-31"}) { id status dueDate }
+}
+
+### Update the task
+GRAPHQL {{host}}/graphql
+
+mutation {
+  updateTask(projectId: "{{projectId}}", id: "{{taskId}}", input: {status: DONE}) { status project { status } }
+}
+
+### Clear the task's due date
+GRAPHQL {{host}}/graphql
+
+mutation {
+  updateTask(projectId: "{{projectId}}", id: "{{taskId}}", input: {dueDate: null}) { dueDate }
+}
+
+### Too complex: 100 projects with 100 tasks each
+GRAPHQL {{host}}/graphql
+
+query {
+  projects(limit: 100) { items { tasks(limit: 100) { items { id } } } }
+}
+
+### Delete the task
+GRAPHQL {{host}}/graphql
+
+mutation {
+  deleteTask(projectId: "{{projectId}}", id: "{{taskId}}")
+}
+
+### Delete the project (also deletes its tasks)
+GRAPHQL {{host}}/graphql
+
+mutation {
+  deleteProject(id: "{{projectId}}")
+}

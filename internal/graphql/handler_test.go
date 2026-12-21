@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/google/uuid"
@@ -31,12 +32,12 @@ const (
 type fakeStore struct {
 	db.Querier
 	err   error
-	calls *int
+	calls *atomic.Int64 // fields are resolved concurrently
 }
 
 func (f fakeStore) called() error {
 	if f.calls != nil {
-		*f.calls++
+		f.calls.Add(1)
 	}
 	return f.err
 }
@@ -125,6 +126,8 @@ func TestErrors(t *testing.T) {
 		"malformed id":    {fakeStore{}, `{ project(id: "x") { id } }`, "bad_request", "ids must be UUIDs", "[project id]", false},
 		"huge limit":      {fakeStore{}, `{ projects(limit: 99999999999) { limit } }`, "bad_request", "99999999999 overflows signed 32-bit integer", "[projects limit]", false},
 		"limit too large": {fakeStore{}, `{ projects(limit: 101) { limit } }`, "validation_failed", "one or more values are not allowed", "[projects]", false},
+		"schema":          {fakeStore{}, `{ __schema { queryType { name } } }`, "bad_request", "reading the schema is turned off", "[__schema]", false},
+		"type":            {fakeStore{}, `{ __type(name: "Task") { name } }`, "bad_request", "reading the schema is turned off", "[__type]", false},
 		"timeout":         {unavailable, getProject, "unavailable", "Service Unavailable", "[project]", true},
 		"unexpected":      {fakeStore{err: errors.New("secret")}, getProject, "internal_error", "Internal Server Error", "[project]", true},
 		"panic":           {panicStore{}, getProject, "internal_error", "Internal Server Error", "[project]", true},
@@ -146,14 +149,14 @@ func TestErrors(t *testing.T) {
 }
 
 func TestValidationErrorNamesTheField(t *testing.T) {
-	calls := 0
-	h := newHandler(fakeStore{calls: &calls}, io.Discard)
+	calls := &atomic.Int64{}
+	h := newHandler(fakeStore{calls: calls}, io.Discard)
 	e := expectError(t, run(t, h, `{ projects(limit: 101) { limit } }`, nil), "validation_failed")
 	if f := e.Extensions.Fields; len(f) != 1 || f[0].Field != "limit" || f[0].Message == "" {
 		t.Errorf("fields = %+v, want limit", f)
 	}
-	if calls != 0 {
-		t.Errorf("%d store calls", calls)
+	if calls.Load() != 0 {
+		t.Errorf("%d store calls", calls.Load())
 	}
 }
 
@@ -179,16 +182,16 @@ func TestIntrospection(t *testing.T) {
 }
 
 func TestOnlyJSONPost(t *testing.T) {
-	calls := 0
-	h := newHandler(fakeStore{calls: &calls}, io.Discard)
+	calls := &atomic.Int64{}
+	h := newHandler(fakeStore{calls: calls}, io.Discard)
 	query := `{projects{total}}`
 	form := httptest.NewRequest("POST", "/graphql", strings.NewReader("query="+query))
 	form.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	for _, req := range []*http.Request{httptest.NewRequest("GET", "/graphql?query="+query, nil), form} {
 		rec := httptest.NewRecorder()
 		h.ServeHTTP(rec, req)
-		if rec.Code != 400 || calls != 0 {
-			t.Errorf("%s: status %d, %d store calls", req.Method, rec.Code, calls)
+		if rec.Code != 400 || calls.Load() != 0 {
+			t.Errorf("%s: status %d, %d store calls", req.Method, rec.Code, calls.Load())
 		}
 	}
 }
@@ -209,10 +212,10 @@ func TestNullInputs(t *testing.T) {
 		"literal":                 {`mutation { updateProject(id: "` + projectID + `", input: {name: null}) { id } }`, nil, "name"},
 	} {
 		t.Run(name, func(t *testing.T) {
-			calls := 0
-			e := expectError(t, run(t, newHandler(fakeStore{calls: &calls}, io.Discard), tt.query, map[string]any{"in": tt.input}), "bad_request")
-			if want := `field "` + tt.field + `" must not be null`; e.Message != want || calls != 0 {
-				t.Errorf("got %q after %d store calls, want %q", e.Message, calls, want)
+			calls := &atomic.Int64{}
+			e := expectError(t, run(t, newHandler(fakeStore{calls: calls}, io.Discard), tt.query, map[string]any{"in": tt.input}), "bad_request")
+			if want := `field "` + tt.field + `" must not be null`; e.Message != want || calls.Load() != 0 {
+				t.Errorf("got %q after %d store calls, want %q", e.Message, calls.Load(), want)
 			}
 		})
 	}
@@ -220,15 +223,15 @@ func TestNullInputs(t *testing.T) {
 
 func TestBadDates(t *testing.T) {
 	for _, date := range []any{"", "2027-02-30", "2027-01-31T00:00:00Z", 5} {
-		calls := 0
-		h := newHandler(fakeStore{calls: &calls}, io.Discard)
+		calls := &atomic.Int64{}
+		h := newHandler(fakeStore{calls: calls}, io.Discard)
 		for _, query := range []string{
 			`mutation($date: Date) { createTask(projectId: "` + projectID + `", input: {description: "x", dueDate: $date}) { id } }`,
 			`mutation($date: Date) { updateTask(projectId: "` + projectID + `", id: "` + taskID + `", input: {dueDate: $date}) { id } }`,
 		} {
 			e := expectError(t, run(t, h, query, map[string]any{"date": date}), "bad_request")
-			if e.Message != "dates must be real and written as YYYY-MM-DD" || calls != 0 {
-				t.Errorf("%v: got %q after %d store calls", date, e.Message, calls)
+			if e.Message != "dates must be real and written as YYYY-MM-DD" || calls.Load() != 0 {
+				t.Errorf("%v: got %q after %d store calls", date, e.Message, calls.Load())
 			}
 		}
 	}

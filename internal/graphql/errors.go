@@ -34,6 +34,8 @@ func presentError(log *slog.Logger) gqlgen.ErrorPresenterFunc {
 		code, message := "internal_error", http.StatusText(http.StatusInternalServerError)
 		var fields []map[string]string
 		switch {
+		case refusedIntrospection(ctx):
+			code, message = "bad_request", "reading the schema is turned off"
 		case errors.As(err, &badInput):
 			code, message = "bad_request", badInput.Message
 		case errors.As(err, &badInteger):
@@ -65,6 +67,14 @@ func presentError(log *slog.Logger) gqlgen.ErrorPresenterFunc {
 		}
 		return presented
 	}
+}
+
+// refusedIntrospection reports whether the current field reads the schema while
+// that is off. gqlgen's error for it cannot be told apart from other errors.
+func refusedIntrospection(ctx context.Context) bool {
+	field := gqlgen.GetFieldContext(ctx)
+	return field != nil && (field.Field.Name == "__schema" || field.Field.Name == "__type") &&
+		gqlgen.GetOperationContext(ctx).DisableIntrospection
 }
 
 // recoverPanic turns a panic in a resolver into an error of that field.

@@ -40,6 +40,20 @@ func TestRequestTimeout(t *testing.T) {
 	}
 }
 
+func TestDebug(t *testing.T) {
+	t.Setenv("DATABASE_URL", databaseURL)
+	for value, want := range map[string]bool{"": false, "false": false, "true": true} {
+		t.Setenv("DEBUG", value)
+		if cfg, err := config.Load(); err != nil || cfg.Debug != want {
+			t.Errorf("DEBUG=%q: got %v, %v; want %v", value, cfg.Debug, err, want)
+		}
+	}
+	t.Setenv("DEBUG", "maybe")
+	if _, err := config.Load(); err == nil || !strings.Contains(err.Error(), "Debug") {
+		t.Errorf("DEBUG=maybe: err = %v, want mention of Debug", err)
+	}
+}
+
 func TestLoadRejectsBadValues(t *testing.T) {
 	for name, tt := range map[string]struct{ databaseURL, port, want string }{
 		"no database url":   {"", "8080", "DATABASE_URL"},

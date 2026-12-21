@@ -17,6 +17,10 @@ type Config struct {
 	// RequestTimeout stops a stalled database from holding requests, and the
 	// connections they use, indefinitely.
 	RequestTimeout time.Duration `env:"REQUEST_TIMEOUT" envDefault:"10s"`
+
+	// Debug turns on features for development, such as the GraphQL playground
+	// and reading the GraphQL schema. Leave it off in production.
+	Debug bool `env:"DEBUG" envDefault:"false"`
 }
 
 // Load reads the configuration and reports every missing or invalid value.

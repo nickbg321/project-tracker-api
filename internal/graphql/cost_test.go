@@ -5,6 +5,7 @@ import (
 	"io"
 	"log/slog"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -49,22 +50,22 @@ func repeatedFragments(levels int) string {
 }
 
 func TestAcceptsReasonableRequests(t *testing.T) {
-	calls := 0
-	h := newHandler(fakeStore{calls: &calls}, io.Discard)
+	calls := &atomic.Int64{}
+	h := newHandler(fakeStore{calls: calls}, io.Discard)
 	for name, query := range map[string]string{
 		"100 projects with 10 tasks": "{ " + nested("100", "10") + " }",
 		"in a fragment":              "{ ...p } fragment p on Query { " + nested("100", "10") + " }",
 	} {
-		calls = 0
-		if r := run(t, h, query, nil); len(r.Errors) > 0 || calls != 2 {
-			t.Errorf("%s: %d store calls, %+v", name, calls, r.Errors)
+		calls.Store(0)
+		if r := run(t, h, query, nil); len(r.Errors) > 0 || calls.Load() != 2 {
+			t.Errorf("%s: %d store calls, %+v", name, calls.Load(), r.Errors)
 		}
 	}
 }
 
 func TestRefusesComplexRequests(t *testing.T) {
-	calls := 0
-	h := newHandler(fakeStore{calls: &calls}, io.Discard)
+	calls := &atomic.Int64{}
+	h := newHandler(fakeStore{calls: calls}, io.Discard)
 	for name, tt := range map[string]struct {
 		query     string
 		variables map[string]any
@@ -79,8 +80,8 @@ func TestRefusesComplexRequests(t *testing.T) {
 		"deep nesting":                {deepNesting(30), nil},
 	} {
 		e := expectError(t, run(t, h, tt.query, tt.variables), "query_too_complex")
-		if e.Message != "the request is too complex: ask for fewer items or fields" || calls != 0 {
-			t.Errorf("%s: got %q after %d store calls", name, e.Message, calls)
+		if e.Message != "the request is too complex: ask for fewer items or fields" || calls.Load() != 0 {
+			t.Errorf("%s: got %q after %d store calls", name, e.Message, calls.Load())
 		}
 	}
 }
