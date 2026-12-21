@@ -12,7 +12,7 @@ import (
 )
 
 type (
-	projectLoader   = dataloadgen.Loader[uuid.UUID, *service.Project]
+	projectLoader   = dataloadgen.Loader[uuid.UUID, service.Project]
 	taskLoader      = dataloadgen.Loader[uuid.UUID, []service.Task]
 	taskCountLoader = dataloadgen.Loader[uuid.UUID, int64]
 )
@@ -75,19 +75,19 @@ func keyOf(q service.TaskQuery) taskKey {
 	return key
 }
 
-func (l *loaders) project(ctx context.Context, id uuid.UUID) (*service.Project, error) {
+func (l *loaders) project(ctx context.Context, id uuid.UUID) (service.Project, error) {
 	return l.projects.Load(ctx, id)
 }
 
-func (l *loaders) fetchProjects(ctx context.Context, ids []uuid.UUID) ([]*service.Project, []error) {
+func (l *loaders) fetchProjects(ctx context.Context, ids []uuid.UUID) ([]service.Project, []error) {
 	found, err := l.svc.ProjectsByID(ctx, ids)
 	if err != nil {
 		return nil, []error{err}
 	}
-	projects, errs := make([]*service.Project, len(ids)), make([]error, len(ids))
+	projects, errs := make([]service.Project, len(ids)), make([]error, len(ids))
 	for i, id := range ids {
 		if p, ok := found[id]; ok {
-			projects[i] = &p
+			projects[i] = p
 		} else { // deleted since the task was read
 			errs[i] = &service.NotFoundError{Resource: "project"}
 		}

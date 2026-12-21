@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"math"
 	"projects-and-tasks-api/internal/graphql/model"
-	"projects-and-tasks-api/internal/service"
 	"strconv"
 	"sync/atomic"
 	"time"
@@ -58,7 +57,7 @@ type ComplexityRoot struct {
 		ID          func(childComplexity int) int
 		Name        func(childComplexity int) int
 		Status      func(childComplexity int) int
-		Tasks       func(childComplexity int, q *string, status *service.Status, overdue *bool, limit int32, offset int32) int
+		Tasks       func(childComplexity int, q *string, status *model.TaskStatus, overdue *bool, limit int32, offset int32) int
 		UpdatedAt   func(childComplexity int) int
 	}
 
@@ -71,7 +70,7 @@ type ComplexityRoot struct {
 
 	Query struct {
 		Project  func(childComplexity int, id uuid.UUID) int
-		Projects func(childComplexity int, q *string, status *service.ProjectStatus, limit int32, offset int32) int
+		Projects func(childComplexity int, q *string, status *model.ProjectStatus, limit int32, offset int32) int
 		Task     func(childComplexity int, projectID uuid.UUID, id uuid.UUID) int
 	}
 
@@ -99,30 +98,30 @@ type ComplexityRoot struct {
 // region    ************************** generated!.gotpl **************************
 
 type MutationResolver interface {
-	CreateProject(ctx context.Context, input model.CreateProjectInput) (*service.Project, error)
-	UpdateProject(ctx context.Context, id uuid.UUID, input model.UpdateProjectInput) (*service.Project, error)
+	CreateProject(ctx context.Context, input model.CreateProjectInput) (*model.Project, error)
+	UpdateProject(ctx context.Context, id uuid.UUID, input model.UpdateProjectInput) (*model.Project, error)
 	DeleteProject(ctx context.Context, id uuid.UUID) (uuid.UUID, error)
-	CreateTask(ctx context.Context, projectID uuid.UUID, input model.CreateTaskInput) (*service.Task, error)
-	UpdateTask(ctx context.Context, projectID uuid.UUID, id uuid.UUID, input model.UpdateTaskInput) (*service.Task, error)
+	CreateTask(ctx context.Context, projectID uuid.UUID, input model.CreateTaskInput) (*model.Task, error)
+	UpdateTask(ctx context.Context, projectID uuid.UUID, id uuid.UUID, input model.UpdateTaskInput) (*model.Task, error)
 	DeleteTask(ctx context.Context, projectID uuid.UUID, id uuid.UUID) (uuid.UUID, error)
 }
 type ProjectResolver interface {
-	Tasks(ctx context.Context, obj *service.Project, q *string, status *service.Status, overdue *bool, limit int32, offset int32) (*model.TaskPage, error)
+	Tasks(ctx context.Context, obj *model.Project, q *string, status *model.TaskStatus, overdue *bool, limit int32, offset int32) (*model.TaskPage, error)
 }
 type ProjectPageResolver interface {
-	Items(ctx context.Context, obj *model.ProjectPage) ([]service.Project, error)
+	Items(ctx context.Context, obj *model.ProjectPage) ([]model.Project, error)
 	Total(ctx context.Context, obj *model.ProjectPage) (int32, error)
 }
 type QueryResolver interface {
-	Projects(ctx context.Context, q *string, status *service.ProjectStatus, limit int32, offset int32) (*model.ProjectPage, error)
-	Project(ctx context.Context, id uuid.UUID) (*service.Project, error)
-	Task(ctx context.Context, projectID uuid.UUID, id uuid.UUID) (*service.Task, error)
+	Projects(ctx context.Context, q *string, status *model.ProjectStatus, limit int32, offset int32) (*model.ProjectPage, error)
+	Project(ctx context.Context, id uuid.UUID) (*model.Project, error)
+	Task(ctx context.Context, projectID uuid.UUID, id uuid.UUID) (*model.Task, error)
 }
 type TaskResolver interface {
-	Project(ctx context.Context, obj *service.Task) (*service.Project, error)
+	Project(ctx context.Context, obj *model.Task) (*model.Project, error)
 }
 type TaskPageResolver interface {
-	Items(ctx context.Context, obj *model.TaskPage) ([]service.Task, error)
+	Items(ctx context.Context, obj *model.TaskPage) ([]model.Task, error)
 	Total(ctx context.Context, obj *model.TaskPage) (int32, error)
 }
 
@@ -251,7 +250,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 			return 0, false
 		}
 
-		return e.ComplexityRoot.Project.Tasks(childComplexity, args["q"].(*string), args["status"].(*service.Status), args["overdue"].(*bool), args["limit"].(int32), args["offset"].(int32)), true
+		return e.ComplexityRoot.Project.Tasks(childComplexity, args["q"].(*string), args["status"].(*model.TaskStatus), args["overdue"].(*bool), args["limit"].(int32), args["offset"].(int32)), true
 	case "Project.updatedAt":
 		if e.ComplexityRoot.Project.UpdatedAt == nil {
 			break
@@ -305,7 +304,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 			return 0, false
 		}
 
-		return e.ComplexityRoot.Query.Projects(childComplexity, args["q"].(*string), args["status"].(*service.ProjectStatus), args["limit"].(int32), args["offset"].(int32)), true
+		return e.ComplexityRoot.Query.Projects(childComplexity, args["q"].(*string), args["status"].(*model.ProjectStatus), args["limit"].(int32), args["offset"].(int32)), true
 	case "Query.task":
 		if e.ComplexityRoot.Query.Task == nil {
 			break
@@ -956,8 +955,8 @@ func (ec *executionContext) field_Project_tasks_args(ctx context.Context, rawArg
 	}
 	args["q"] = arg0
 	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "status",
-		func(ctx context.Context, v any) (*service.Status, error) {
-			return ec.unmarshalOTaskStatus2ᚖprojectsᚑandᚑtasksᚑapiᚋinternalᚋserviceᚐStatus(ctx, v)
+		func(ctx context.Context, v any) (*model.TaskStatus, error) {
+			return ec.unmarshalOTaskStatus2ᚖprojectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐTaskStatus(ctx, v)
 		})
 	if err != nil {
 		return nil, err
@@ -1030,8 +1029,8 @@ func (ec *executionContext) field_Query_projects_args(ctx context.Context, rawAr
 	}
 	args["q"] = arg0
 	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "status",
-		func(ctx context.Context, v any) (*service.ProjectStatus, error) {
-			return ec.unmarshalOProjectStatus2ᚖprojectsᚑandᚑtasksᚑapiᚋinternalᚋserviceᚐProjectStatus(ctx, v)
+		func(ctx context.Context, v any) (*model.ProjectStatus, error) {
+			return ec.unmarshalOProjectStatus2ᚖprojectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐProjectStatus(ctx, v)
 		})
 	if err != nil {
 		return nil, err
@@ -1165,8 +1164,8 @@ func (ec *executionContext) _Mutation_createProject(ctx context.Context, field g
 			return ec.Resolvers.Mutation().CreateProject(ctx, fc.Args["input"].(model.CreateProjectInput))
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v *service.Project) graphql.Marshaler {
-			return ec.marshalNProject2ᚖprojectsᚑandᚑtasksᚑapiᚋinternalᚋserviceᚐProject(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v *model.Project) graphql.Marshaler {
+			return ec.marshalNProject2ᚖprojectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐProject(ctx, selections, v)
 		},
 		true,
 		true,
@@ -1209,8 +1208,8 @@ func (ec *executionContext) _Mutation_updateProject(ctx context.Context, field g
 			return ec.Resolvers.Mutation().UpdateProject(ctx, fc.Args["id"].(uuid.UUID), fc.Args["input"].(model.UpdateProjectInput))
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v *service.Project) graphql.Marshaler {
-			return ec.marshalNProject2ᚖprojectsᚑandᚑtasksᚑapiᚋinternalᚋserviceᚐProject(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v *model.Project) graphql.Marshaler {
+			return ec.marshalNProject2ᚖprojectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐProject(ctx, selections, v)
 		},
 		true,
 		true,
@@ -1297,8 +1296,8 @@ func (ec *executionContext) _Mutation_createTask(ctx context.Context, field grap
 			return ec.Resolvers.Mutation().CreateTask(ctx, fc.Args["projectId"].(uuid.UUID), fc.Args["input"].(model.CreateTaskInput))
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v *service.Task) graphql.Marshaler {
-			return ec.marshalNTask2ᚖprojectsᚑandᚑtasksᚑapiᚋinternalᚋserviceᚐTask(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v *model.Task) graphql.Marshaler {
+			return ec.marshalNTask2ᚖprojectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐTask(ctx, selections, v)
 		},
 		true,
 		true,
@@ -1341,8 +1340,8 @@ func (ec *executionContext) _Mutation_updateTask(ctx context.Context, field grap
 			return ec.Resolvers.Mutation().UpdateTask(ctx, fc.Args["projectId"].(uuid.UUID), fc.Args["id"].(uuid.UUID), fc.Args["input"].(model.UpdateTaskInput))
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v *service.Task) graphql.Marshaler {
-			return ec.marshalNTask2ᚖprojectsᚑandᚑtasksᚑapiᚋinternalᚋserviceᚐTask(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v *model.Task) graphql.Marshaler {
+			return ec.marshalNTask2ᚖprojectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐTask(ctx, selections, v)
 		},
 		true,
 		true,
@@ -1416,7 +1415,7 @@ func (ec *executionContext) fieldContext_Mutation_deleteTask(ctx context.Context
 	return fc, nil
 }
 
-func (ec *executionContext) _Project_id(ctx context.Context, field graphql.CollectedField, obj *service.Project) (ret graphql.Marshaler) {
+func (ec *executionContext) _Project_id(ctx context.Context, field graphql.CollectedField, obj *model.Project) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -1439,7 +1438,7 @@ func (ec *executionContext) fieldContext_Project_id(_ context.Context, field gra
 	return graphql.NewScalarFieldContext("Project", field, false, false, "UUID")
 }
 
-func (ec *executionContext) _Project_name(ctx context.Context, field graphql.CollectedField, obj *service.Project) (ret graphql.Marshaler) {
+func (ec *executionContext) _Project_name(ctx context.Context, field graphql.CollectedField, obj *model.Project) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -1462,7 +1461,7 @@ func (ec *executionContext) fieldContext_Project_name(_ context.Context, field g
 	return graphql.NewScalarFieldContext("Project", field, false, false, "String")
 }
 
-func (ec *executionContext) _Project_description(ctx context.Context, field graphql.CollectedField, obj *service.Project) (ret graphql.Marshaler) {
+func (ec *executionContext) _Project_description(ctx context.Context, field graphql.CollectedField, obj *model.Project) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -1485,7 +1484,7 @@ func (ec *executionContext) fieldContext_Project_description(_ context.Context, 
 	return graphql.NewScalarFieldContext("Project", field, false, false, "String")
 }
 
-func (ec *executionContext) _Project_status(ctx context.Context, field graphql.CollectedField, obj *service.Project) (ret graphql.Marshaler) {
+func (ec *executionContext) _Project_status(ctx context.Context, field graphql.CollectedField, obj *model.Project) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -1497,8 +1496,8 @@ func (ec *executionContext) _Project_status(ctx context.Context, field graphql.C
 			return obj.Status, nil
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v service.ProjectStatus) graphql.Marshaler {
-			return ec.marshalNProjectStatus2projectsᚑandᚑtasksᚑapiᚋinternalᚋserviceᚐProjectStatus(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v model.ProjectStatus) graphql.Marshaler {
+			return ec.marshalNProjectStatus2projectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐProjectStatus(ctx, selections, v)
 		},
 		true,
 		true,
@@ -1508,7 +1507,7 @@ func (ec *executionContext) fieldContext_Project_status(_ context.Context, field
 	return graphql.NewScalarFieldContext("Project", field, false, false, "ProjectStatus")
 }
 
-func (ec *executionContext) _Project_createdAt(ctx context.Context, field graphql.CollectedField, obj *service.Project) (ret graphql.Marshaler) {
+func (ec *executionContext) _Project_createdAt(ctx context.Context, field graphql.CollectedField, obj *model.Project) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -1531,7 +1530,7 @@ func (ec *executionContext) fieldContext_Project_createdAt(_ context.Context, fi
 	return graphql.NewScalarFieldContext("Project", field, false, false, "Time")
 }
 
-func (ec *executionContext) _Project_updatedAt(ctx context.Context, field graphql.CollectedField, obj *service.Project) (ret graphql.Marshaler) {
+func (ec *executionContext) _Project_updatedAt(ctx context.Context, field graphql.CollectedField, obj *model.Project) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -1554,7 +1553,7 @@ func (ec *executionContext) fieldContext_Project_updatedAt(_ context.Context, fi
 	return graphql.NewScalarFieldContext("Project", field, false, false, "Time")
 }
 
-func (ec *executionContext) _Project_tasks(ctx context.Context, field graphql.CollectedField, obj *service.Project) (ret graphql.Marshaler) {
+func (ec *executionContext) _Project_tasks(ctx context.Context, field graphql.CollectedField, obj *model.Project) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -1564,7 +1563,7 @@ func (ec *executionContext) _Project_tasks(ctx context.Context, field graphql.Co
 		},
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
-			return ec.Resolvers.Project().Tasks(ctx, obj, fc.Args["q"].(*string), fc.Args["status"].(*service.Status), fc.Args["overdue"].(*bool), fc.Args["limit"].(int32), fc.Args["offset"].(int32))
+			return ec.Resolvers.Project().Tasks(ctx, obj, fc.Args["q"].(*string), fc.Args["status"].(*model.TaskStatus), fc.Args["overdue"].(*bool), fc.Args["limit"].(int32), fc.Args["offset"].(int32))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.TaskPage) graphql.Marshaler {
@@ -1610,8 +1609,8 @@ func (ec *executionContext) _ProjectPage_items(ctx context.Context, field graphq
 			return ec.Resolvers.ProjectPage().Items(ctx, obj)
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v []service.Project) graphql.Marshaler {
-			return ec.marshalNProject2ᚕprojectsᚑandᚑtasksᚑapiᚋinternalᚋserviceᚐProjectᚄ(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v []model.Project) graphql.Marshaler {
+			return ec.marshalNProject2ᚕprojectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐProjectᚄ(ctx, selections, v)
 		},
 		true,
 		true,
@@ -1709,7 +1708,7 @@ func (ec *executionContext) _Query_projects(ctx context.Context, field graphql.C
 		},
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
-			return ec.Resolvers.Query().Projects(ctx, fc.Args["q"].(*string), fc.Args["status"].(*service.ProjectStatus), fc.Args["limit"].(int32), fc.Args["offset"].(int32))
+			return ec.Resolvers.Query().Projects(ctx, fc.Args["q"].(*string), fc.Args["status"].(*model.ProjectStatus), fc.Args["limit"].(int32), fc.Args["offset"].(int32))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.ProjectPage) graphql.Marshaler {
@@ -1756,8 +1755,8 @@ func (ec *executionContext) _Query_project(ctx context.Context, field graphql.Co
 			return ec.Resolvers.Query().Project(ctx, fc.Args["id"].(uuid.UUID))
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v *service.Project) graphql.Marshaler {
-			return ec.marshalOProject2ᚖprojectsᚑandᚑtasksᚑapiᚋinternalᚋserviceᚐProject(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v *model.Project) graphql.Marshaler {
+			return ec.marshalOProject2ᚖprojectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐProject(ctx, selections, v)
 		},
 		true,
 		false,
@@ -1800,8 +1799,8 @@ func (ec *executionContext) _Query_task(ctx context.Context, field graphql.Colle
 			return ec.Resolvers.Query().Task(ctx, fc.Args["projectId"].(uuid.UUID), fc.Args["id"].(uuid.UUID))
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v *service.Task) graphql.Marshaler {
-			return ec.marshalOTask2ᚖprojectsᚑandᚑtasksᚑapiᚋinternalᚋserviceᚐTask(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v *model.Task) graphql.Marshaler {
+			return ec.marshalOTask2ᚖprojectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐTask(ctx, selections, v)
 		},
 		true,
 		false,
@@ -1907,7 +1906,7 @@ func (ec *executionContext) fieldContext_Query___schema(_ context.Context, field
 	return fc, nil
 }
 
-func (ec *executionContext) _Task_id(ctx context.Context, field graphql.CollectedField, obj *service.Task) (ret graphql.Marshaler) {
+func (ec *executionContext) _Task_id(ctx context.Context, field graphql.CollectedField, obj *model.Task) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -1930,7 +1929,7 @@ func (ec *executionContext) fieldContext_Task_id(_ context.Context, field graphq
 	return graphql.NewScalarFieldContext("Task", field, false, false, "UUID")
 }
 
-func (ec *executionContext) _Task_description(ctx context.Context, field graphql.CollectedField, obj *service.Task) (ret graphql.Marshaler) {
+func (ec *executionContext) _Task_description(ctx context.Context, field graphql.CollectedField, obj *model.Task) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -1953,7 +1952,7 @@ func (ec *executionContext) fieldContext_Task_description(_ context.Context, fie
 	return graphql.NewScalarFieldContext("Task", field, false, false, "String")
 }
 
-func (ec *executionContext) _Task_dueDate(ctx context.Context, field graphql.CollectedField, obj *service.Task) (ret graphql.Marshaler) {
+func (ec *executionContext) _Task_dueDate(ctx context.Context, field graphql.CollectedField, obj *model.Task) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -1976,7 +1975,7 @@ func (ec *executionContext) fieldContext_Task_dueDate(_ context.Context, field g
 	return graphql.NewScalarFieldContext("Task", field, false, false, "Date")
 }
 
-func (ec *executionContext) _Task_status(ctx context.Context, field graphql.CollectedField, obj *service.Task) (ret graphql.Marshaler) {
+func (ec *executionContext) _Task_status(ctx context.Context, field graphql.CollectedField, obj *model.Task) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -1988,8 +1987,8 @@ func (ec *executionContext) _Task_status(ctx context.Context, field graphql.Coll
 			return obj.Status, nil
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v service.Status) graphql.Marshaler {
-			return ec.marshalNTaskStatus2projectsᚑandᚑtasksᚑapiᚋinternalᚋserviceᚐStatus(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v model.TaskStatus) graphql.Marshaler {
+			return ec.marshalNTaskStatus2projectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐTaskStatus(ctx, selections, v)
 		},
 		true,
 		true,
@@ -1999,7 +1998,7 @@ func (ec *executionContext) fieldContext_Task_status(_ context.Context, field gr
 	return graphql.NewScalarFieldContext("Task", field, false, false, "TaskStatus")
 }
 
-func (ec *executionContext) _Task_overdue(ctx context.Context, field graphql.CollectedField, obj *service.Task) (ret graphql.Marshaler) {
+func (ec *executionContext) _Task_overdue(ctx context.Context, field graphql.CollectedField, obj *model.Task) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -2022,7 +2021,7 @@ func (ec *executionContext) fieldContext_Task_overdue(_ context.Context, field g
 	return graphql.NewScalarFieldContext("Task", field, false, false, "Boolean")
 }
 
-func (ec *executionContext) _Task_createdAt(ctx context.Context, field graphql.CollectedField, obj *service.Task) (ret graphql.Marshaler) {
+func (ec *executionContext) _Task_createdAt(ctx context.Context, field graphql.CollectedField, obj *model.Task) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -2045,7 +2044,7 @@ func (ec *executionContext) fieldContext_Task_createdAt(_ context.Context, field
 	return graphql.NewScalarFieldContext("Task", field, false, false, "Time")
 }
 
-func (ec *executionContext) _Task_updatedAt(ctx context.Context, field graphql.CollectedField, obj *service.Task) (ret graphql.Marshaler) {
+func (ec *executionContext) _Task_updatedAt(ctx context.Context, field graphql.CollectedField, obj *model.Task) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -2068,7 +2067,7 @@ func (ec *executionContext) fieldContext_Task_updatedAt(_ context.Context, field
 	return graphql.NewScalarFieldContext("Task", field, false, false, "Time")
 }
 
-func (ec *executionContext) _Task_project(ctx context.Context, field graphql.CollectedField, obj *service.Task) (ret graphql.Marshaler) {
+func (ec *executionContext) _Task_project(ctx context.Context, field graphql.CollectedField, obj *model.Task) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
@@ -2080,8 +2079,8 @@ func (ec *executionContext) _Task_project(ctx context.Context, field graphql.Col
 			return ec.Resolvers.Task().Project(ctx, obj)
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v *service.Project) graphql.Marshaler {
-			return ec.marshalNProject2ᚖprojectsᚑandᚑtasksᚑapiᚋinternalᚋserviceᚐProject(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v *model.Project) graphql.Marshaler {
+			return ec.marshalNProject2ᚖprojectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐProject(ctx, selections, v)
 		},
 		true,
 		true,
@@ -2112,8 +2111,8 @@ func (ec *executionContext) _TaskPage_items(ctx context.Context, field graphql.C
 			return ec.Resolvers.TaskPage().Items(ctx, obj)
 		},
 		nil,
-		func(ctx context.Context, selections ast.SelectionSet, v []service.Task) graphql.Marshaler {
-			return ec.marshalNTask2ᚕprojectsᚑandᚑtasksᚑapiᚋinternalᚋserviceᚐTaskᚄ(ctx, selections, v)
+		func(ctx context.Context, selections ast.SelectionSet, v []model.Task) graphql.Marshaler {
+			return ec.marshalNTask2ᚕprojectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐTaskᚄ(ctx, selections, v)
 		},
 		true,
 		true,
@@ -3357,7 +3356,7 @@ func (ec *executionContext) unmarshalInputCreateTaskInput(ctx context.Context, o
 			it.DueDate = graphql.OmittableOf(data)
 		case "status":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("status"))
-			data, err := ec.unmarshalOTaskStatus2ᚖprojectsᚑandᚑtasksᚑapiᚋinternalᚋserviceᚐStatus(ctx, v)
+			data, err := ec.unmarshalOTaskStatus2ᚖprojectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐTaskStatus(ctx, v)
 			if err != nil {
 				return it, err
 			}
@@ -3462,7 +3461,7 @@ func (ec *executionContext) unmarshalInputUpdateTaskInput(ctx context.Context, o
 			it.DueDate = graphql.OmittableOf(data)
 		case "status":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("status"))
-			data, err := ec.unmarshalOTaskStatus2ᚖprojectsᚑandᚑtasksᚑapiᚋinternalᚋserviceᚐStatus(ctx, v)
+			data, err := ec.unmarshalOTaskStatus2ᚖprojectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐTaskStatus(ctx, v)
 			if err != nil {
 				return it, err
 			}
@@ -3572,7 +3571,7 @@ func (ec *executionContext) _Mutation(ctx context.Context, sel ast.SelectionSet)
 
 var projectImplementors = []string{"Project"}
 
-func (ec *executionContext) _Project(ctx context.Context, sel ast.SelectionSet, obj *service.Project) graphql.Marshaler {
+func (ec *executionContext) _Project(ctx context.Context, sel ast.SelectionSet, obj *model.Project) graphql.Marshaler {
 	fields := graphql.CollectFields(ec.OperationContext, sel, projectImplementors)
 
 	out := graphql.NewFieldSet(fields)
@@ -3754,7 +3753,7 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 
 var taskImplementors = []string{"Task"}
 
-func (ec *executionContext) _Task(ctx context.Context, sel ast.SelectionSet, obj *service.Task) graphql.Marshaler {
+func (ec *executionContext) _Task(ctx context.Context, sel ast.SelectionSet, obj *model.Task) graphql.Marshaler {
 	fields := graphql.CollectFields(ec.OperationContext, sel, taskImplementors)
 
 	out := graphql.NewFieldSet(fields)
@@ -4271,15 +4270,15 @@ func (ec *executionContext) marshalNInt2int32(ctx context.Context, sel ast.Selec
 	return res
 }
 
-func (ec *executionContext) marshalNProject2projectsᚑandᚑtasksᚑapiᚋinternalᚋserviceᚐProject(ctx context.Context, sel ast.SelectionSet, v service.Project) graphql.Marshaler {
+func (ec *executionContext) marshalNProject2projectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐProject(ctx context.Context, sel ast.SelectionSet, v model.Project) graphql.Marshaler {
 	return ec._Project(ctx, sel, &v)
 }
 
-func (ec *executionContext) marshalNProject2ᚕprojectsᚑandᚑtasksᚑapiᚋinternalᚋserviceᚐProjectᚄ(ctx context.Context, sel ast.SelectionSet, v []service.Project) graphql.Marshaler {
+func (ec *executionContext) marshalNProject2ᚕprojectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐProjectᚄ(ctx context.Context, sel ast.SelectionSet, v []model.Project) graphql.Marshaler {
 	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
 		fc := graphql.GetFieldContext(ctx)
 		fc.Result = &v[i]
-		return ec.marshalNProject2projectsᚑandᚑtasksᚑapiᚋinternalᚋserviceᚐProject(ctx, sel, v[i])
+		return ec.marshalNProject2projectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐProject(ctx, sel, v[i])
 	})
 
 	for _, e := range ret {
@@ -4291,7 +4290,7 @@ func (ec *executionContext) marshalNProject2ᚕprojectsᚑandᚑtasksᚑapiᚋin
 	return ret
 }
 
-func (ec *executionContext) marshalNProject2ᚖprojectsᚑandᚑtasksᚑapiᚋinternalᚋserviceᚐProject(ctx context.Context, sel ast.SelectionSet, v *service.Project) graphql.Marshaler {
+func (ec *executionContext) marshalNProject2ᚖprojectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐProject(ctx context.Context, sel ast.SelectionSet, v *model.Project) graphql.Marshaler {
 	if v == nil {
 		graphql.AddInvalidNullError(ctx, "Project!")
 		return graphql.Null
@@ -4307,31 +4306,15 @@ func (ec *executionContext) marshalNProjectPage2ᚖprojectsᚑandᚑtasksᚑapi�
 	return ec._ProjectPage(ctx, sel, v)
 }
 
-func (ec *executionContext) unmarshalNProjectStatus2projectsᚑandᚑtasksᚑapiᚋinternalᚋserviceᚐProjectStatus(ctx context.Context, v any) (service.ProjectStatus, error) {
-	tmp, err := graphql.UnmarshalString(v)
-	res := unmarshalNProjectStatus2projectsᚑandᚑtasksᚑapiᚋinternalᚋserviceᚐProjectStatus[tmp]
+func (ec *executionContext) unmarshalNProjectStatus2projectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐProjectStatus(ctx context.Context, v any) (model.ProjectStatus, error) {
+	var res model.ProjectStatus
+	err := res.UnmarshalGQL(v)
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) marshalNProjectStatus2projectsᚑandᚑtasksᚑapiᚋinternalᚋserviceᚐProjectStatus(ctx context.Context, sel ast.SelectionSet, v service.ProjectStatus) graphql.Marshaler {
-	_ = sel
-	res := graphql.MarshalString(marshalNProjectStatus2projectsᚑandᚑtasksᚑapiᚋinternalᚋserviceᚐProjectStatus[v])
-	if res == graphql.Null {
-		graphql.AddInvalidNullFromMarshaler(ctx, "ProjectStatus!")
-	}
-	return res
+func (ec *executionContext) marshalNProjectStatus2projectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐProjectStatus(ctx context.Context, sel ast.SelectionSet, v model.ProjectStatus) graphql.Marshaler {
+	return v
 }
-
-var (
-	unmarshalNProjectStatus2projectsᚑandᚑtasksᚑapiᚋinternalᚋserviceᚐProjectStatus = map[string]service.ProjectStatus{
-		"PENDING":   service.ProjectPending,
-		"COMPLETED": service.ProjectCompleted,
-	}
-	marshalNProjectStatus2projectsᚑandᚑtasksᚑapiᚋinternalᚋserviceᚐProjectStatus = map[service.ProjectStatus]string{
-		service.ProjectPending:   "PENDING",
-		service.ProjectCompleted: "COMPLETED",
-	}
-)
 
 func (ec *executionContext) unmarshalNString2string(ctx context.Context, v any) (string, error) {
 	res, err := graphql.UnmarshalString(v)
@@ -4347,15 +4330,15 @@ func (ec *executionContext) marshalNString2string(ctx context.Context, sel ast.S
 	return res
 }
 
-func (ec *executionContext) marshalNTask2projectsᚑandᚑtasksᚑapiᚋinternalᚋserviceᚐTask(ctx context.Context, sel ast.SelectionSet, v service.Task) graphql.Marshaler {
+func (ec *executionContext) marshalNTask2projectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐTask(ctx context.Context, sel ast.SelectionSet, v model.Task) graphql.Marshaler {
 	return ec._Task(ctx, sel, &v)
 }
 
-func (ec *executionContext) marshalNTask2ᚕprojectsᚑandᚑtasksᚑapiᚋinternalᚋserviceᚐTaskᚄ(ctx context.Context, sel ast.SelectionSet, v []service.Task) graphql.Marshaler {
+func (ec *executionContext) marshalNTask2ᚕprojectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐTaskᚄ(ctx context.Context, sel ast.SelectionSet, v []model.Task) graphql.Marshaler {
 	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
 		fc := graphql.GetFieldContext(ctx)
 		fc.Result = &v[i]
-		return ec.marshalNTask2projectsᚑandᚑtasksᚑapiᚋinternalᚋserviceᚐTask(ctx, sel, v[i])
+		return ec.marshalNTask2projectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐTask(ctx, sel, v[i])
 	})
 
 	for _, e := range ret {
@@ -4367,7 +4350,7 @@ func (ec *executionContext) marshalNTask2ᚕprojectsᚑandᚑtasksᚑapiᚋinter
 	return ret
 }
 
-func (ec *executionContext) marshalNTask2ᚖprojectsᚑandᚑtasksᚑapiᚋinternalᚋserviceᚐTask(ctx context.Context, sel ast.SelectionSet, v *service.Task) graphql.Marshaler {
+func (ec *executionContext) marshalNTask2ᚖprojectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐTask(ctx context.Context, sel ast.SelectionSet, v *model.Task) graphql.Marshaler {
 	if v == nil {
 		graphql.AddInvalidNullError(ctx, "Task!")
 		return graphql.Null
@@ -4383,33 +4366,15 @@ func (ec *executionContext) marshalNTaskPage2ᚖprojectsᚑandᚑtasksᚑapiᚋi
 	return ec._TaskPage(ctx, sel, v)
 }
 
-func (ec *executionContext) unmarshalNTaskStatus2projectsᚑandᚑtasksᚑapiᚋinternalᚋserviceᚐStatus(ctx context.Context, v any) (service.Status, error) {
-	tmp, err := graphql.UnmarshalString(v)
-	res := unmarshalNTaskStatus2projectsᚑandᚑtasksᚑapiᚋinternalᚋserviceᚐStatus[tmp]
+func (ec *executionContext) unmarshalNTaskStatus2projectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐTaskStatus(ctx context.Context, v any) (model.TaskStatus, error) {
+	var res model.TaskStatus
+	err := res.UnmarshalGQL(v)
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) marshalNTaskStatus2projectsᚑandᚑtasksᚑapiᚋinternalᚋserviceᚐStatus(ctx context.Context, sel ast.SelectionSet, v service.Status) graphql.Marshaler {
-	_ = sel
-	res := graphql.MarshalString(marshalNTaskStatus2projectsᚑandᚑtasksᚑapiᚋinternalᚋserviceᚐStatus[v])
-	if res == graphql.Null {
-		graphql.AddInvalidNullFromMarshaler(ctx, "TaskStatus!")
-	}
-	return res
+func (ec *executionContext) marshalNTaskStatus2projectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐTaskStatus(ctx context.Context, sel ast.SelectionSet, v model.TaskStatus) graphql.Marshaler {
+	return v
 }
-
-var (
-	unmarshalNTaskStatus2projectsᚑandᚑtasksᚑapiᚋinternalᚋserviceᚐStatus = map[string]service.Status{
-		"OPEN":        service.StatusOpen,
-		"IN_PROGRESS": service.StatusInProgress,
-		"DONE":        service.StatusDone,
-	}
-	marshalNTaskStatus2projectsᚑandᚑtasksᚑapiᚋinternalᚋserviceᚐStatus = map[service.Status]string{
-		service.StatusOpen:       "OPEN",
-		service.StatusInProgress: "IN_PROGRESS",
-		service.StatusDone:       "DONE",
-	}
-)
 
 func (ec *executionContext) unmarshalNTime2timeᚐTime(ctx context.Context, v any) (time.Time, error) {
 	res, err := graphql.UnmarshalTime(v)
@@ -4639,42 +4604,28 @@ func (ec *executionContext) marshalODate2ᚖtimeᚐTime(ctx context.Context, sel
 	return res
 }
 
-func (ec *executionContext) marshalOProject2ᚖprojectsᚑandᚑtasksᚑapiᚋinternalᚋserviceᚐProject(ctx context.Context, sel ast.SelectionSet, v *service.Project) graphql.Marshaler {
+func (ec *executionContext) marshalOProject2ᚖprojectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐProject(ctx context.Context, sel ast.SelectionSet, v *model.Project) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}
 	return ec._Project(ctx, sel, v)
 }
 
-func (ec *executionContext) unmarshalOProjectStatus2ᚖprojectsᚑandᚑtasksᚑapiᚋinternalᚋserviceᚐProjectStatus(ctx context.Context, v any) (*service.ProjectStatus, error) {
+func (ec *executionContext) unmarshalOProjectStatus2ᚖprojectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐProjectStatus(ctx context.Context, v any) (*model.ProjectStatus, error) {
 	if v == nil {
 		return nil, nil
 	}
-	tmp, err := graphql.UnmarshalString(v)
-	res := unmarshalOProjectStatus2ᚖprojectsᚑandᚑtasksᚑapiᚋinternalᚋserviceᚐProjectStatus[tmp]
-	return &res, graphql.ErrorOnPath(ctx, err)
+	var res = new(model.ProjectStatus)
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) marshalOProjectStatus2ᚖprojectsᚑandᚑtasksᚑapiᚋinternalᚋserviceᚐProjectStatus(ctx context.Context, sel ast.SelectionSet, v *service.ProjectStatus) graphql.Marshaler {
+func (ec *executionContext) marshalOProjectStatus2ᚖprojectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐProjectStatus(ctx context.Context, sel ast.SelectionSet, v *model.ProjectStatus) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}
-	_ = sel
-	_ = ctx
-	res := graphql.MarshalString(marshalOProjectStatus2ᚖprojectsᚑandᚑtasksᚑapiᚋinternalᚋserviceᚐProjectStatus[*v])
-	return res
+	return v
 }
-
-var (
-	unmarshalOProjectStatus2ᚖprojectsᚑandᚑtasksᚑapiᚋinternalᚋserviceᚐProjectStatus = map[string]service.ProjectStatus{
-		"PENDING":   service.ProjectPending,
-		"COMPLETED": service.ProjectCompleted,
-	}
-	marshalOProjectStatus2ᚖprojectsᚑandᚑtasksᚑapiᚋinternalᚋserviceᚐProjectStatus = map[service.ProjectStatus]string{
-		service.ProjectPending:   "PENDING",
-		service.ProjectCompleted: "COMPLETED",
-	}
-)
 
 func (ec *executionContext) unmarshalOString2ᚖstring(ctx context.Context, v any) (*string, error) {
 	if v == nil {
@@ -4694,44 +4645,28 @@ func (ec *executionContext) marshalOString2ᚖstring(ctx context.Context, sel as
 	return res
 }
 
-func (ec *executionContext) marshalOTask2ᚖprojectsᚑandᚑtasksᚑapiᚋinternalᚋserviceᚐTask(ctx context.Context, sel ast.SelectionSet, v *service.Task) graphql.Marshaler {
+func (ec *executionContext) marshalOTask2ᚖprojectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐTask(ctx context.Context, sel ast.SelectionSet, v *model.Task) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}
 	return ec._Task(ctx, sel, v)
 }
 
-func (ec *executionContext) unmarshalOTaskStatus2ᚖprojectsᚑandᚑtasksᚑapiᚋinternalᚋserviceᚐStatus(ctx context.Context, v any) (*service.Status, error) {
+func (ec *executionContext) unmarshalOTaskStatus2ᚖprojectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐTaskStatus(ctx context.Context, v any) (*model.TaskStatus, error) {
 	if v == nil {
 		return nil, nil
 	}
-	tmp, err := graphql.UnmarshalString(v)
-	res := unmarshalOTaskStatus2ᚖprojectsᚑandᚑtasksᚑapiᚋinternalᚋserviceᚐStatus[tmp]
-	return &res, graphql.ErrorOnPath(ctx, err)
+	var res = new(model.TaskStatus)
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) marshalOTaskStatus2ᚖprojectsᚑandᚑtasksᚑapiᚋinternalᚋserviceᚐStatus(ctx context.Context, sel ast.SelectionSet, v *service.Status) graphql.Marshaler {
+func (ec *executionContext) marshalOTaskStatus2ᚖprojectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐTaskStatus(ctx context.Context, sel ast.SelectionSet, v *model.TaskStatus) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}
-	_ = sel
-	_ = ctx
-	res := graphql.MarshalString(marshalOTaskStatus2ᚖprojectsᚑandᚑtasksᚑapiᚋinternalᚋserviceᚐStatus[*v])
-	return res
+	return v
 }
-
-var (
-	unmarshalOTaskStatus2ᚖprojectsᚑandᚑtasksᚑapiᚋinternalᚋserviceᚐStatus = map[string]service.Status{
-		"OPEN":        service.StatusOpen,
-		"IN_PROGRESS": service.StatusInProgress,
-		"DONE":        service.StatusDone,
-	}
-	marshalOTaskStatus2ᚖprojectsᚑandᚑtasksᚑapiᚋinternalᚋserviceᚐStatus = map[service.Status]string{
-		service.StatusOpen:       "OPEN",
-		service.StatusInProgress: "IN_PROGRESS",
-		service.StatusDone:       "DONE",
-	}
-)
 
 func (ec *executionContext) marshalO__EnumValue2ᚕgithubᚗcomᚋ99designsᚋgqlgenᚋgraphqlᚋintrospectionᚐEnumValueᚄ(ctx context.Context, sel ast.SelectionSet, v []introspection.EnumValue) graphql.Marshaler {
 	if v == nil {

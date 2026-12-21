@@ -14,21 +14,21 @@ import (
 )
 
 // CreateProject is the resolver for the createProject field.
-func (r *mutationResolver) CreateProject(ctx context.Context, input model.CreateProjectInput) (*service.Project, error) {
+func (r *mutationResolver) CreateProject(ctx context.Context, input model.CreateProjectInput) (*model.Project, error) {
 	in, err := projectInput(input)
 	if err != nil {
 		return nil, err
 	}
-	return orError(r.svc.CreateProject(ctx, in))
+	return projectResult(r.svc.CreateProject(ctx, in))
 }
 
 // UpdateProject is the resolver for the updateProject field.
-func (r *mutationResolver) UpdateProject(ctx context.Context, id uuid.UUID, input model.UpdateProjectInput) (*service.Project, error) {
+func (r *mutationResolver) UpdateProject(ctx context.Context, id uuid.UUID, input model.UpdateProjectInput) (*model.Project, error) {
 	patch, err := projectPatch(input)
 	if err != nil {
 		return nil, err
 	}
-	return orError(r.svc.UpdateProject(ctx, id, patch))
+	return projectResult(r.svc.UpdateProject(ctx, id, patch))
 }
 
 // DeleteProject is the resolver for the deleteProject field.
@@ -37,21 +37,21 @@ func (r *mutationResolver) DeleteProject(ctx context.Context, id uuid.UUID) (uui
 }
 
 // CreateTask is the resolver for the createTask field.
-func (r *mutationResolver) CreateTask(ctx context.Context, projectID uuid.UUID, input model.CreateTaskInput) (*service.Task, error) {
+func (r *mutationResolver) CreateTask(ctx context.Context, projectID uuid.UUID, input model.CreateTaskInput) (*model.Task, error) {
 	in, err := taskInput(input)
 	if err != nil {
 		return nil, err
 	}
-	return orError(r.svc.CreateTask(ctx, projectID, in))
+	return taskResult(r.svc.CreateTask(ctx, projectID, in))
 }
 
 // UpdateTask is the resolver for the updateTask field.
-func (r *mutationResolver) UpdateTask(ctx context.Context, projectID uuid.UUID, id uuid.UUID, input model.UpdateTaskInput) (*service.Task, error) {
+func (r *mutationResolver) UpdateTask(ctx context.Context, projectID uuid.UUID, id uuid.UUID, input model.UpdateTaskInput) (*model.Task, error) {
 	patch, err := taskPatch(input)
 	if err != nil {
 		return nil, err
 	}
-	return orError(r.svc.UpdateTask(ctx, projectID, id, patch))
+	return taskResult(r.svc.UpdateTask(ctx, projectID, id, patch))
 }
 
 // DeleteTask is the resolver for the deleteTask field.
@@ -60,11 +60,11 @@ func (r *mutationResolver) DeleteTask(ctx context.Context, projectID uuid.UUID, 
 }
 
 // Tasks is the resolver for the tasks field.
-func (r *projectResolver) Tasks(ctx context.Context, obj *service.Project, q *string, status *service.Status, overdue *bool, limit int32, offset int32) (*model.TaskPage, error) {
+func (r *projectResolver) Tasks(ctx context.Context, obj *model.Project, q *string, status *model.TaskStatus, overdue *bool, limit int32, offset int32) (*model.TaskPage, error) {
 	page := &model.TaskPage{
 		ProjectID: obj.ID,
 		Query: service.TaskQuery{
-			Q: text(q), Status: status, Overdue: overdue,
+			Q: text(q), Status: fromStatus[service.Status](status), Overdue: overdue,
 			PageRequest: service.PageRequest{Limit: &limit, Offset: &offset},
 		},
 		Limit:  limit,
@@ -77,8 +77,9 @@ func (r *projectResolver) Tasks(ctx context.Context, obj *service.Project, q *st
 }
 
 // Items is the resolver for the items field.
-func (r *projectPageResolver) Items(ctx context.Context, obj *model.ProjectPage) ([]service.Project, error) {
-	return r.svc.FindProjects(ctx, obj.Query)
+func (r *projectPageResolver) Items(ctx context.Context, obj *model.ProjectPage) ([]model.Project, error) {
+	projects, err := r.svc.FindProjects(ctx, obj.Query)
+	return mapSlice(projects, toProject), err
 }
 
 // Total is the resolver for the total field.
@@ -88,10 +89,10 @@ func (r *projectPageResolver) Total(ctx context.Context, obj *model.ProjectPage)
 }
 
 // Projects is the resolver for the projects field.
-func (r *queryResolver) Projects(ctx context.Context, q *string, status *service.ProjectStatus, limit int32, offset int32) (*model.ProjectPage, error) {
+func (r *queryResolver) Projects(ctx context.Context, q *string, status *model.ProjectStatus, limit int32, offset int32) (*model.ProjectPage, error) {
 	page := &model.ProjectPage{
 		Query: service.ProjectQuery{
-			Q: text(q), Status: status,
+			Q: text(q), Status: fromStatus[service.ProjectStatus](status),
 			PageRequest: service.PageRequest{Limit: &limit, Offset: &offset},
 		},
 		Limit:  limit,
@@ -104,23 +105,24 @@ func (r *queryResolver) Projects(ctx context.Context, q *string, status *service
 }
 
 // Project is the resolver for the project field.
-func (r *queryResolver) Project(ctx context.Context, id uuid.UUID) (*service.Project, error) {
-	return orNull(r.svc.GetProject(ctx, id))
+func (r *queryResolver) Project(ctx context.Context, id uuid.UUID) (*model.Project, error) {
+	return orNull(projectResult(r.svc.GetProject(ctx, id)))
 }
 
 // Task is the resolver for the task field.
-func (r *queryResolver) Task(ctx context.Context, projectID uuid.UUID, id uuid.UUID) (*service.Task, error) {
-	return orNull(r.svc.GetTask(ctx, projectID, id))
+func (r *queryResolver) Task(ctx context.Context, projectID uuid.UUID, id uuid.UUID) (*model.Task, error) {
+	return orNull(taskResult(r.svc.GetTask(ctx, projectID, id)))
 }
 
 // Project is the resolver for the project field.
-func (r *taskResolver) Project(ctx context.Context, obj *service.Task) (*service.Project, error) {
-	return loadersFrom(ctx).project(ctx, obj.ProjectID)
+func (r *taskResolver) Project(ctx context.Context, obj *model.Task) (*model.Project, error) {
+	return projectResult(loadersFrom(ctx).project(ctx, obj.ProjectID))
 }
 
 // Items is the resolver for the items field.
-func (r *taskPageResolver) Items(ctx context.Context, obj *model.TaskPage) ([]service.Task, error) {
-	return loadersFrom(ctx).tasksOf(ctx, obj.ProjectID, obj.Query)
+func (r *taskPageResolver) Items(ctx context.Context, obj *model.TaskPage) ([]model.Task, error) {
+	tasks, err := loadersFrom(ctx).tasksOf(ctx, obj.ProjectID, obj.Query)
+	return mapSlice(tasks, toTask), err
 }
 
 // Total is the resolver for the total field.

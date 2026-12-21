@@ -1,5 +1,5 @@
-// Package model holds the GraphQL types that have no counterpart in the service
-// package. The inputs are generated from api/schema.graphql.
+// Package model holds the types of the GraphQL API. All but the ones in this file
+// are generated from api/schema.graphql.
 package model
 
 import (
@@ -9,24 +9,7 @@ import (
 
 	"github.com/99designs/gqlgen/graphql"
 	"github.com/google/uuid"
-
-	"projects-and-tasks-api/internal/service"
 )
-
-// ProjectPage is part of a list of projects. Its items and total are loaded only
-// when a request asks for them.
-type ProjectPage struct {
-	Query         service.ProjectQuery
-	Limit, Offset int32
-}
-
-// TaskPage is part of a project's list of tasks. Its items and total are loaded
-// only when a request asks for them.
-type TaskPage struct {
-	ProjectID     uuid.UUID
-	Query         service.TaskQuery
-	Limit, Offset int32
-}
 
 // InputError reports a value of the wrong form. Its message is safe to show to
 // clients.

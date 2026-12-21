@@ -136,14 +136,15 @@ uses the one below it.
 
 - **REST API:** edit `api/openapi.yaml`, then `make generate`.
 - **GraphQL API:** edit `api/schema.graphql`, then `make generate`, which adds a stub for each new resolver to
-  `internal/graphql/schema.resolvers.go`. If a new nested field queries the database, load it through
+  `internal/graphql/schema.resolvers.go`. Set new fields of projects and tasks in `internal/graphql/convert.go`, or they
+  stay empty. If a new nested field queries the database, load it through
   `internal/graphql/loaders.go`. If it is a list, add it to `internal/graphql/complexity.go`.
 - **Rules:** validation, defaults and other behaviour are in `internal/service`. If you change a limit there, change it
   in `api/openapi.yaml` and `api/schema.graphql` too.
 - **Queries:** edit `db/queries/`, then `make generate`.
 - **Schema:** add a file to `db/migrations/`, numbered one higher than the last one there, then `make generate`.
 
-Never edit `internal/api/api.gen.go`, `internal/graphql/generated.go`, `internal/graphql/model/inputs.gen.go` or
+Never edit `internal/api/api.gen.go`, `internal/graphql/generated.go`, `internal/graphql/model/models.gen.go` or
 `internal/db/` by hand.
 
 ## Production

@@ -1,6 +1,6 @@
 package graphql
 
-import "projects-and-tasks-api/internal/service"
+import "projects-and-tasks-api/internal/graphql/model"
 
 // maxComplexity allows, for example, 100 projects with 10 tasks each, with all
 // their fields.
@@ -10,10 +10,10 @@ const maxComplexity = 10_000
 // item they can have. gqlgen counts every other field as 1.
 func newComplexity() ComplexityRoot {
 	var c ComplexityRoot
-	c.Query.Projects = func(child int, _ *string, _ *service.ProjectStatus, limit, _ int32) int {
+	c.Query.Projects = func(child int, _ *string, _ *model.ProjectStatus, limit, _ int32) int {
 		return listComplexity(child, limit)
 	}
-	c.Project.Tasks = func(child int, _ *string, _ *service.Status, _ *bool, limit, _ int32) int {
+	c.Project.Tasks = func(child int, _ *string, _ *model.TaskStatus, _ *bool, limit, _ int32) int {
 		return listComplexity(child, limit)
 	}
 	return c

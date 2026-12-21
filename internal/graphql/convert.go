@@ -3,6 +3,7 @@ package graphql
 import (
 	"errors"
 	"fmt"
+	"strings"
 
 	gqlgen "github.com/99designs/gqlgen/graphql"
 
@@ -18,21 +19,74 @@ func text(s *string) string {
 	return *s
 }
 
+func toProject(p service.Project) model.Project {
+	return model.Project{
+		ID:          p.ID,
+		Name:        p.Name,
+		Description: p.Description,
+		Status:      toStatus[model.ProjectStatus](p.Status),
+		CreatedAt:   p.CreatedAt,
+		UpdatedAt:   p.UpdatedAt,
+	}
+}
+
+func toTask(t service.Task) model.Task {
+	return model.Task{
+		ID:          t.ID,
+		ProjectID:   t.ProjectID,
+		Description: t.Description,
+		DueDate:     t.DueDate,
+		Status:      toStatus[model.TaskStatus](t.Status),
+		Overdue:     t.Overdue,
+		CreatedAt:   t.CreatedAt,
+		UpdatedAt:   t.UpdatedAt,
+	}
+}
+
+// toStatus and fromStatus rely on both sides using the same words: the service
+// writes them in lower case, and GraphQL in upper case.
+func toStatus[M, S ~string](s S) M { return M(strings.ToUpper(string(s))) }
+
+func fromStatus[S, M ~string](m *M) *S {
+	if m == nil {
+		return nil
+	}
+	s := S(strings.ToLower(string(*m)))
+	return &s
+}
+
+// projectResult and taskResult convert what a service method returns.
+func projectResult(p service.Project, err error) (*model.Project, error) {
+	if err != nil {
+		return nil, err
+	}
+	project := toProject(p)
+	return &project, nil
+}
+
+func taskResult(t service.Task, err error) (*model.Task, error) {
+	if err != nil {
+		return nil, err
+	}
+	task := toTask(t)
+	return &task, nil
+}
+
+func mapSlice[T, U any](in []T, f func(T) U) []U {
+	out := make([]U, len(in))
+	for i, v := range in {
+		out[i] = f(v)
+	}
+	return out
+}
+
 // orNull returns nil for a project or task that does not exist.
-func orNull[T any](v T, err error) (*T, error) {
+func orNull[T any](v *T, err error) (*T, error) {
 	var missing *service.NotFoundError
 	if errors.As(err, &missing) {
 		return nil, nil
 	}
-	return orError(v, err)
-}
-
-// orError returns nil instead of a zero value when there is an error.
-func orError[T any](v T, err error) (*T, error) {
-	if err != nil {
-		return nil, err
-	}
-	return &v, nil
+	return v, err
 }
 
 // notNull returns the value of an input field, or nil when it was left out. A
@@ -58,7 +112,7 @@ func projectPatch(in model.UpdateProjectInput) (service.ProjectPatch, error) {
 
 func taskInput(in model.CreateTaskInput) (service.TaskInput, error) {
 	status, err := notNull("status", in.Status)
-	return service.TaskInput{Description: in.Description, DueDate: in.DueDate.Value(), Status: status}, err
+	return service.TaskInput{Description: in.Description, DueDate: in.DueDate.Value(), Status: fromStatus[service.Status](status)}, err
 }
 
 func taskPatch(in model.UpdateTaskInput) (service.TaskPatch, error) {
@@ -69,6 +123,6 @@ func taskPatch(in model.UpdateTaskInput) (service.TaskPatch, error) {
 		Description:  description,
 		DueDate:      dueDate,
 		ClearDueDate: setDueDate && dueDate == nil,
-		Status:       status,
+		Status:       fromStatus[service.Status](status),
 	}, errors.Join(descriptionErr, statusErr)
 }
