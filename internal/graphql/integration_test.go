@@ -101,7 +101,7 @@ func TestQueryCounts(t *testing.T) {
 			`{ projects(limit: 100) { items { name } } }`:                                                       1,
 			`{ projects(limit: 100) { items { name tasks { items { id } } } } }`:                                2,
 			`{ projects(limit: 100) { total items { name tasks { total items { id } } } } }`:                    4,
-			`{ projects(limit: 100) { items { tasks { items { project { name } } } } } }`:                       3,
+			`{ projects(limit: 100) { items { tasks(limit: 5) { items { project { name } } } } } }`:             3,
 			`{ projects(limit: 100) { items { a: tasks { total } b: tasks(limit: 1, offset: 1) { total } } } }`: 2,
 		} {
 			before := counter.n.Load()

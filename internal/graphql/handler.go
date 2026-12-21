@@ -37,6 +37,7 @@ func NewHandler(svc *service.Service, opts Options) http.Handler {
 	srv.AddTransport(transport.POST{})
 	srv.SetErrorPresenter(presentError(opts.Log))
 	srv.SetRecoverFunc(recoverPanic(opts.Log))
+	srv.Use(costLimit{})
 	srv.SetDisableSuggestion(!opts.Debug)
 	if opts.Debug {
 		srv.Use(extension.Introspection{})
