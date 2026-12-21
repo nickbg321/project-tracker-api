@@ -192,3 +192,44 @@ func TestOnlyJSONPost(t *testing.T) {
 		}
 	}
 }
+
+func TestNullInputs(t *testing.T) {
+	updateTask := `mutation($in: UpdateTaskInput!) { updateTask(projectId: "` + projectID + `", id: "` + taskID + `", input: $in) { id } }`
+	for name, tt := range map[string]struct {
+		query string
+		input map[string]any
+		field string
+	}{
+		"update name":             {`mutation($in: UpdateProjectInput!) { updateProject(id: "` + projectID + `", input: $in) { id } }`, map[string]any{"name": nil}, "name"},
+		"update description":      {`mutation($in: UpdateProjectInput!) { updateProject(id: "` + projectID + `", input: $in) { id } }`, map[string]any{"description": nil}, "description"},
+		"create description":      {`mutation($in: CreateProjectInput!) { createProject(input: $in) { id } }`, map[string]any{"name": "x", "description": nil}, "description"},
+		"create task status":      {`mutation($in: CreateTaskInput!) { createTask(projectId: "` + projectID + `", input: $in) { id } }`, map[string]any{"description": "x", "status": nil}, "status"},
+		"update task description": {updateTask, map[string]any{"description": nil}, "description"},
+		"update task status":      {updateTask, map[string]any{"status": nil}, "status"},
+		"literal":                 {`mutation { updateProject(id: "` + projectID + `", input: {name: null}) { id } }`, nil, "name"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			calls := 0
+			e := expectError(t, run(t, newHandler(fakeStore{calls: &calls}, io.Discard), tt.query, map[string]any{"in": tt.input}), "bad_request")
+			if want := `field "` + tt.field + `" must not be null`; e.Message != want || calls != 0 {
+				t.Errorf("got %q after %d store calls, want %q", e.Message, calls, want)
+			}
+		})
+	}
+}
+
+func TestBadDates(t *testing.T) {
+	for _, date := range []any{"", "2027-02-30", "2027-01-31T00:00:00Z", 5} {
+		calls := 0
+		h := newHandler(fakeStore{calls: &calls}, io.Discard)
+		for _, query := range []string{
+			`mutation($date: Date) { createTask(projectId: "` + projectID + `", input: {description: "x", dueDate: $date}) { id } }`,
+			`mutation($date: Date) { updateTask(projectId: "` + projectID + `", id: "` + taskID + `", input: {dueDate: $date}) { id } }`,
+		} {
+			e := expectError(t, run(t, h, query, map[string]any{"date": date}), "bad_request")
+			if e.Message != "dates must be real and written as YYYY-MM-DD" || calls != 0 {
+				t.Errorf("%v: got %q after %d store calls", date, e.Message, calls)
+			}
+		}
+	}
+}

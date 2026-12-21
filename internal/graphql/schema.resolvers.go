@@ -7,7 +7,6 @@ package graphql
 
 import (
 	"context"
-	"fmt"
 	"projects-and-tasks-api/internal/graphql/model"
 	"projects-and-tasks-api/internal/service"
 
@@ -16,32 +15,48 @@ import (
 
 // CreateProject is the resolver for the createProject field.
 func (r *mutationResolver) CreateProject(ctx context.Context, input model.CreateProjectInput) (*service.Project, error) {
-	panic(fmt.Errorf("not implemented: CreateProject - createProject"))
+	in, err := projectInput(input)
+	if err != nil {
+		return nil, err
+	}
+	return orError(r.svc.CreateProject(ctx, in))
 }
 
 // UpdateProject is the resolver for the updateProject field.
 func (r *mutationResolver) UpdateProject(ctx context.Context, id uuid.UUID, input model.UpdateProjectInput) (*service.Project, error) {
-	panic(fmt.Errorf("not implemented: UpdateProject - updateProject"))
+	patch, err := projectPatch(input)
+	if err != nil {
+		return nil, err
+	}
+	return orError(r.svc.UpdateProject(ctx, id, patch))
 }
 
 // DeleteProject is the resolver for the deleteProject field.
 func (r *mutationResolver) DeleteProject(ctx context.Context, id uuid.UUID) (uuid.UUID, error) {
-	panic(fmt.Errorf("not implemented: DeleteProject - deleteProject"))
+	return id, r.svc.DeleteProject(ctx, id)
 }
 
 // CreateTask is the resolver for the createTask field.
 func (r *mutationResolver) CreateTask(ctx context.Context, projectID uuid.UUID, input model.CreateTaskInput) (*service.Task, error) {
-	panic(fmt.Errorf("not implemented: CreateTask - createTask"))
+	in, err := taskInput(input)
+	if err != nil {
+		return nil, err
+	}
+	return orError(r.svc.CreateTask(ctx, projectID, in))
 }
 
 // UpdateTask is the resolver for the updateTask field.
 func (r *mutationResolver) UpdateTask(ctx context.Context, projectID uuid.UUID, id uuid.UUID, input model.UpdateTaskInput) (*service.Task, error) {
-	panic(fmt.Errorf("not implemented: UpdateTask - updateTask"))
+	patch, err := taskPatch(input)
+	if err != nil {
+		return nil, err
+	}
+	return orError(r.svc.UpdateTask(ctx, projectID, id, patch))
 }
 
 // DeleteTask is the resolver for the deleteTask field.
 func (r *mutationResolver) DeleteTask(ctx context.Context, projectID uuid.UUID, id uuid.UUID) (uuid.UUID, error) {
-	panic(fmt.Errorf("not implemented: DeleteTask - deleteTask"))
+	return id, r.svc.DeleteTask(ctx, projectID, id)
 }
 
 // Tasks is the resolver for the tasks field.
@@ -90,14 +105,12 @@ func (r *queryResolver) Projects(ctx context.Context, q *string, status *service
 
 // Project is the resolver for the project field.
 func (r *queryResolver) Project(ctx context.Context, id uuid.UUID) (*service.Project, error) {
-	p, err := r.svc.GetProject(ctx, id)
-	return orNull(p, err)
+	return orNull(r.svc.GetProject(ctx, id))
 }
 
 // Task is the resolver for the task field.
 func (r *queryResolver) Task(ctx context.Context, projectID uuid.UUID, id uuid.UUID) (*service.Task, error) {
-	t, err := r.svc.GetTask(ctx, projectID, id)
-	return orNull(t, err)
+	return orNull(r.svc.GetTask(ctx, projectID, id))
 }
 
 // Project is the resolver for the project field.
