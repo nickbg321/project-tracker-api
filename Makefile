@@ -23,10 +23,10 @@ tidy: ## Tidy go.mod
 	$(GO_RUN) go mod tidy
 
 fmt: ## Format Go code
-	$(GO_RUN) gofmt -w cmd internal db test
+	$(GO_RUN) gofmt -w api cmd internal db test
 
 lint: ## Check formatting and run go vet
-	$(GO_RUN) sh -c 'test -z "$$(gofmt -l cmd internal db test | tee /dev/stderr)" && go vet -tags integration ./...'
+	$(GO_RUN) sh -c 'test -z "$$(gofmt -l api cmd internal db test | tee /dev/stderr)" && go vet -tags integration ./...'
 
 test: ## Run unit and integration tests in parallel
 	@$(MAKE) --no-print-directory -j2 test-unit test-integration

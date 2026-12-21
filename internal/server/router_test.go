@@ -18,18 +18,24 @@ func TestRoutes(t *testing.T) {
 	for _, debug := range []bool{true, false} {
 		cfg := config.Config{RequestTimeout: time.Minute, Debug: debug}
 		h := NewRouter(service.New(nil), ping, cfg, slog.New(slog.DiscardHandler))
-		playground := 404
+		// Without debug, /graphql exists but only takes POST.
+		docs, playground := 404, 405
 		if debug {
-			playground = 200
+			docs, playground = 200, 200
 		}
 		for name, tt := range map[string]struct {
 			method, path, body string
 			status             int
 			contains           string
 		}{
-			"playground":        {"GET", "/playground", "", playground, ""},
+			"REST docs":         {"GET", "/api", "", docs, ""},
+			"REST docs script":  {"GET", "/api/docs/swagger-ui-bundle.js", "", docs, ""},
+			"REST contract":     {"GET", "/api/openapi.yaml", "", docs, ""},
+			"playground":        {"GET", "/graphql", "", playground, ""},
+			"old playground":    {"GET", "/playground", "", 404, `{"message":"Not Found"}`},
 			"query":             {"POST", "/graphql", `{"query":"{ __typename }"}`, 200, `{"data":{"__typename":"Query"}}`},
-			"query with GET":    {"GET", "/graphql?query={__typename}", "", 405, `{"message":"Method Not Allowed"}`},
+			"query with GET":    {"GET", "/graphql?query={__typename}", "", playground, ""},
+			"query with PUT":    {"PUT", "/graphql", "", 405, `{"message":"Method Not Allowed"}`},
 			"oversized request": {"POST", "/graphql", `{"query":"` + strings.Repeat(" ", 1<<20) + `"}`, 413, `{"message":"Request Entity Too Large"}`},
 			"REST":              {"GET", "/api/projects/nope", "", 400, "projectId"},
 			"health":            {"GET", "/health", "", 200, `{"status":"ok"}`},
@@ -43,10 +49,18 @@ func TestRoutes(t *testing.T) {
 			if rec.Code != tt.status || !strings.Contains(rec.Body.String(), tt.contains) {
 				t.Errorf("debug %v, %s: got %d %.200s", debug, name, rec.Code, rec.Body)
 			}
-			if name == "playground" && debug {
-				if page := rec.Body.String(); !strings.Contains(page, "graphql") || !strings.HasPrefix(rec.Header().Get("Content-Type"), "text/html") {
-					t.Errorf("not a playground: %s %.200s", rec.Header(), page)
-				}
+			if !debug {
+				continue
+			}
+			want, ok := map[string]struct{ contentType, contains string }{
+				"REST docs":        {"text/html", "/api/openapi.yaml"},
+				"REST docs script": {"application/javascript", "SwaggerUIBundle"},
+				"REST contract":    {"application/yaml", "- url: /api\n"},
+				"playground":       {"text/html", "graphiql"},
+				"query with GET":   {"text/html", "graphiql"},
+			}[name]
+			if ok && (!strings.HasPrefix(rec.Header().Get("Content-Type"), want.contentType) || !strings.Contains(rec.Body.String(), want.contains)) {
+				t.Errorf("%s: want %s with %q, got %s %.200s", name, want.contentType, want.contains, rec.Header(), rec.Body)
 			}
 		}
 	}

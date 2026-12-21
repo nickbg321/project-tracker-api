@@ -10,15 +10,16 @@ Postgres.
 You need Docker and `make`, but not Go.
 
 ```sh
-make dev     # API on http://localhost:8080, reloads when you edit Go or SQL files; debugger on port 2345
-             # GraphQL playground on http://localhost:8080/playground
+make dev     # API on http://localhost:8080, reloads when you edit Go or SQL files or the contract; debugger on port 2345
+             # REST API docs on http://localhost:8080/api
+             # GraphQL playground on http://localhost:8080/graphql
 make test    # unit and integration tests; uses its own throwaway Postgres
 make help    # everything else
 ```
 
 Local settings live in `.env`, which `make dev` creates from [`.env.example`](.env.example) the first time. Git
 ignores it. If a port is taken, change `PORT` or `POSTGRES_PORT` there and run `make dev` again. If your `.env` is older
-than the GraphQL API, add `DEBUG=true` to it to get the playground.
+than the GraphQL API, add `DEBUG=true` to it to get the docs and the playground.
 
 ```sh
 curl localhost:8080/api/projects -H 'Content-Type: application/json' \
@@ -50,6 +51,9 @@ To empty the dev database completely, including your own data, run `docker compo
 
 The full contract is [`api/openapi.yaml`](api/openapi.yaml).
 
+With `DEBUG=true`, <http://localhost:8080/api> shows the contract in Swagger UI and lets you try requests. The contract
+itself is at `/api/openapi.yaml`. Without `DEBUG`, both return 404.
+
 | Path | Methods |
 |---|---|
 | `/api/projects` | `GET` (search: `q`; filter: `status`), `POST` |
@@ -79,7 +83,7 @@ prefix and is not in the contract.
 `POST /graphql` offers the same operations with the same rules. The contract is
 [`api/schema.graphql`](api/schema.graphql).
 
-With `DEBUG=true`, <http://localhost:8080/playground> shows the schema and lets you try requests. The page loads its
+With `DEBUG=true`, <http://localhost:8080/graphql> shows the schema and lets you try requests. The page loads its
 scripts from a public CDN, so your browser needs internet access. Without `DEBUG`, there is no playground and clients
 cannot read the schema from the API.
 
@@ -164,7 +168,7 @@ Settings come from environment variables, defined in `internal/config/config.go`
 | `DATABASE_URL` | Required, for example `postgres://user:pass@host:5432/db?sslmode=verify-full` |
 | `PORT` | Defaults to `8080` |
 | `REQUEST_TIMEOUT` | Defaults to `10s`. A request that takes longer gets a 503, or a 408 if its body is still arriving about 5s later |
-| `DEBUG` | Defaults to `false`. Turns on development features, such as the GraphQL playground. Leave it off in production |
+| `DEBUG` | Defaults to `false`. Turns on development features, such as the REST API docs and the GraphQL playground. Leave it off in production |
 
 The database user that runs the migrations must be allowed to create the `pg_trgm` extension, which search uses. It
 ships with Postgres.

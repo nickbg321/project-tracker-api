@@ -15,7 +15,10 @@ import (
 	"projects-and-tasks-api/internal/service"
 )
 
-const maxBodyBytes = 1 << 20
+const (
+	apiTitle     = "Projects and Tasks API"
+	maxBodyBytes = 1 << 20
+)
 
 // NewRouter returns the REST and GraphQL APIs and the health check. Request logging and
 // the time limit apply to all of them. ping reports whether the database is reachable.
@@ -33,7 +36,8 @@ func NewRouter(svc *service.Service, ping func(context.Context) error, cfg confi
 	graphqlAPI := graphql.NewHandler(svc, graphql.Options{Debug: cfg.Debug, Log: log})
 	e.POST(graphqlPath, echo.WrapHandler(graphqlAPI), middleware.BodyLimit(maxBodyBytes))
 	if cfg.Debug {
-		e.GET("/playground", echo.WrapHandler(playground.Handler("Projects and Tasks API", graphqlPath)))
+		addRESTDocs(e)
+		e.GET(graphqlPath, echo.WrapHandler(playground.Handler(apiTitle, graphqlPath)))
 	}
 	return e
 }

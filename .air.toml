@@ -10,8 +10,8 @@ entrypoint = [
   "dlv", "exec", "--headless", "--listen=:2345", "--api-version=2",
   "--accept-multiclient", "--continue", "/tmp/air/api",
 ]
-include_ext = ["go", "sql"]
-include_dir = ["cmd", "db", "internal"]
+include_ext = ["go", "sql", "yaml"]
+include_dir = ["api", "cmd", "db", "internal"]
 exclude_regex = ["_test\\.go$"]
 send_interrupt = true
 kill_delay = "1s"

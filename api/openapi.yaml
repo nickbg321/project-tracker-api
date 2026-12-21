@@ -4,7 +4,7 @@ info:
   version: 1.0.0
   description: Manage projects and the tasks that belong to them.
 servers:
-  - url: http://localhost:8080/api
+  - url: /api
 tags:
   - name: Projects
   - name: Tasks
