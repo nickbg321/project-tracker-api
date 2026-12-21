@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/labstack/echo/v5"
 
 	"projects-and-tasks-api/internal/config"
 	"projects-and-tasks-api/internal/service"
@@ -38,32 +39,30 @@ func Run(ctx context.Context, cfg config.Config, grace time.Duration, log *slog.
 	requests, cancelRequests := context.WithCancel(context.Background())
 	defer cancelRequests()
 
-	srv := &http.Server{
-		BaseContext:       func(net.Listener) context.Context { return requests },
-		Addr:              fmt.Sprintf(":%d", cfg.Port),
-		Handler:           handler,
-		ReadHeaderTimeout: 5 * time.Second,
-		// These cover the whole request, so they must outlast RequestTimeout.
-		ReadTimeout:  cfg.RequestTimeout + 5*time.Second,
-		WriteTimeout: cfg.RequestTimeout + 20*time.Second,
-		IdleTimeout:  2 * time.Minute,
+	defer context.AfterFunc(ctx, func() { log.Info("shutting down") })()
+
+	// Echo only logs a failed shutdown, so keep the error to return it.
+	var shutdownErr error
+	server := echo.StartConfig{
+		Address:         fmt.Sprintf(":%d", cfg.Port),
+		HideBanner:      true,
+		GracefulTimeout: grace,
+		OnShutdownError: func(err error) { shutdownErr = err },
+		BeforeServeFunc: func(srv *http.Server) error {
+			srv.BaseContext = func(net.Listener) context.Context { return requests }
+			srv.ReadHeaderTimeout = 5 * time.Second
+			// These cover the whole request, so they must outlast RequestTimeout.
+			srv.ReadTimeout = cfg.RequestTimeout + 5*time.Second
+			srv.WriteTimeout = cfg.RequestTimeout + 20*time.Second
+			srv.IdleTimeout = 2 * time.Minute
+			return nil
+		},
 	}
-
-	failed := make(chan error, 1)
-	go func() { failed <- srv.ListenAndServe() }()
-	log.Info("listening", "port", cfg.Port)
-
-	select {
-	case err := <-failed:
+	if err := server.Start(ctx, handler); err != nil {
 		return fmt.Errorf("serving: %w", err)
-	case <-ctx.Done():
 	}
-
-	log.Info("shutting down")
-	shutdownCtx, cancel := context.WithTimeout(context.Background(), grace)
-	defer cancel()
-	if err := srv.Shutdown(shutdownCtx); err != nil {
-		return fmt.Errorf("shutting down: %w", err)
+	if shutdownErr != nil {
+		return fmt.Errorf("shutting down: %w", shutdownErr)
 	}
 	return nil
 }
