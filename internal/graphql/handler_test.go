@@ -1,0 +1,194 @@
+package graphql_test
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+
+	"projects-and-tasks-api/internal/db"
+	"projects-and-tasks-api/internal/graphql"
+	"projects-and-tasks-api/internal/service"
+)
+
+const (
+	projectID = "0190a000-0000-7000-8000-000000000001"
+	taskID    = "0190a000-0000-7000-8000-000000000002"
+)
+
+// fakeStore answers every lookup with err and counts the calls. Any other
+// query panics on the nil embedded Querier.
+type fakeStore struct {
+	db.Querier
+	err   error
+	calls *int
+}
+
+func (f fakeStore) called() error {
+	if f.calls != nil {
+		*f.calls++
+	}
+	return f.err
+}
+
+func (f fakeStore) InTx(_ context.Context, fn func(db.Querier) error) error {
+	if err := f.called(); err != nil {
+		return err
+	}
+	return fn(f)
+}
+
+func (f fakeStore) GetProject(context.Context, uuid.UUID) (db.Project, error) {
+	return db.Project{}, f.called()
+}
+
+func (f fakeStore) GetTask(context.Context, db.GetTaskParams) (db.GetTaskRow, error) {
+	return db.GetTaskRow{}, f.called()
+}
+
+func (f fakeStore) ListProjects(context.Context, db.ListProjectsParams) ([]db.Project, error) {
+	return nil, f.called()
+}
+
+func (f fakeStore) CountProjects(context.Context, db.CountProjectsParams) (int64, error) {
+	return 0, f.called()
+}
+
+type gqlError struct {
+	Message    string
+	Path       []any
+	Extensions struct {
+		Code   string
+		Fields []struct{ Field, Message string }
+	}
+}
+
+type response struct {
+	Data   json.RawMessage
+	Errors []gqlError
+}
+
+func newHandler(store service.Store, log io.Writer) http.Handler {
+	return graphql.NewHandler(service.New(store), graphql.Options{Log: slog.New(slog.NewTextHandler(log, nil))})
+}
+
+// run sends a query with its variables, which may be nil.
+func run(t *testing.T, h http.Handler, query string, variables map[string]any) response {
+	t.Helper()
+	body, err := json.Marshal(map[string]any{"query": query, "variables": variables})
+	if err != nil {
+		t.Fatal(err)
+	}
+	req := httptest.NewRequest("POST", "/graphql", bytes.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	var r response
+	if err := json.Unmarshal(rec.Body.Bytes(), &r); err != nil {
+		t.Fatalf("decoding %q: %v", rec.Body, err)
+	}
+	return r
+}
+
+func expectError(t *testing.T, r response, code string) gqlError {
+	t.Helper()
+	if len(r.Errors) != 1 || r.Errors[0].Extensions.Code != code {
+		t.Fatalf("got errors %+v, want one with code %s", r.Errors, code)
+	}
+	return r.Errors[0]
+}
+
+// panicStore fails in a way no code expects.
+type panicStore struct{ fakeStore }
+
+func (panicStore) GetProject(context.Context, uuid.UUID) (db.Project, error) { panic("secret") }
+
+func TestErrors(t *testing.T) {
+	getProject := `{ project(id: "` + projectID + `") { id } }`
+	unavailable := fakeStore{err: fmt.Errorf("secret: %w", context.DeadlineExceeded)}
+	for name, tt := range map[string]struct {
+		store               service.Store
+		query               string
+		code, message, path string
+		logged              bool
+	}{
+		"malformed id":    {fakeStore{}, `{ project(id: "x") { id } }`, "bad_request", "ids must be UUIDs", "[project id]", false},
+		"huge limit":      {fakeStore{}, `{ projects(limit: 99999999999) { limit } }`, "bad_request", "99999999999 overflows signed 32-bit integer", "[projects limit]", false},
+		"limit too large": {fakeStore{}, `{ projects(limit: 101) { limit } }`, "validation_failed", "one or more values are not allowed", "[projects]", false},
+		"timeout":         {unavailable, getProject, "unavailable", "Service Unavailable", "[project]", true},
+		"unexpected":      {fakeStore{err: errors.New("secret")}, getProject, "internal_error", "Internal Server Error", "[project]", true},
+		"panic":           {panicStore{}, getProject, "internal_error", "Internal Server Error", "[project]", true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			var logs bytes.Buffer
+			e := expectError(t, run(t, newHandler(tt.store, &logs), tt.query, nil), tt.code)
+			if e.Message != tt.message || fmt.Sprint(e.Path) != tt.path {
+				t.Errorf("got %+v, want message %q and path %s", e, tt.message, tt.path)
+			}
+			if got := strings.Contains(logs.String(), "secret"); got != tt.logged {
+				t.Errorf("logged = %v, want %v; logs: %s", got, tt.logged, &logs)
+			}
+			if !tt.logged && logs.Len() > 0 {
+				t.Errorf("a client mistake was logged: %s", &logs)
+			}
+		})
+	}
+}
+
+func TestValidationErrorNamesTheField(t *testing.T) {
+	calls := 0
+	h := newHandler(fakeStore{calls: &calls}, io.Discard)
+	e := expectError(t, run(t, h, `{ projects(limit: 101) { limit } }`, nil), "validation_failed")
+	if f := e.Extensions.Fields; len(f) != 1 || f[0].Field != "limit" || f[0].Message == "" {
+		t.Errorf("fields = %+v, want limit", f)
+	}
+	if calls != 0 {
+		t.Errorf("%d store calls", calls)
+	}
+}
+
+func TestMissingIsNull(t *testing.T) {
+	h := newHandler(fakeStore{err: pgx.ErrNoRows}, io.Discard)
+	r := run(t, h, `{ project(id: "`+projectID+`") { id } task(projectId: "`+projectID+`", id: "`+taskID+`") { id } }`, nil)
+	if string(r.Data) != `{"project":null,"task":null}` || len(r.Errors) != 0 {
+		t.Errorf("got %s, %+v", r.Data, r.Errors)
+	}
+}
+
+func TestIntrospection(t *testing.T) {
+	for _, debug := range []bool{true, false} {
+		h := graphql.NewHandler(service.New(fakeStore{}), graphql.Options{Debug: debug, Log: slog.New(slog.DiscardHandler)})
+		if r := run(t, h, `{ __schema { types { name } } }`, nil); (len(r.Errors) == 0) != debug {
+			t.Errorf("debug %v: introspection gave %s, %+v", debug, r.Data, r.Errors)
+		}
+		r := run(t, h, `{ projecx }`, nil)
+		if len(r.Errors) != 1 || strings.Contains(r.Errors[0].Message, "Did you mean") != debug {
+			t.Errorf("debug %v: misspelt field gave %+v", debug, r.Errors)
+		}
+	}
+}
+
+func TestOnlyJSONPost(t *testing.T) {
+	calls := 0
+	h := newHandler(fakeStore{calls: &calls}, io.Discard)
+	query := `{projects{total}}`
+	form := httptest.NewRequest("POST", "/graphql", strings.NewReader("query="+query))
+	form.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	for _, req := range []*http.Request{httptest.NewRequest("GET", "/graphql?query="+query, nil), form} {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		if rec.Code != 400 || calls != 0 {
+			t.Errorf("%s: status %d, %d store calls", req.Method, rec.Code, calls)
+		}
+	}
+}

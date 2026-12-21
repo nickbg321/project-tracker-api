@@ -1,0 +1,145 @@
+"A UUID, such as 0190a000-0000-7000-8000-000000000001."
+scalar UUID
+
+"A date and time in RFC 3339 form."
+scalar Time
+
+"A calendar date, written as YYYY-MM-DD."
+scalar Date
+
+type Query {
+  "Projects, newest first."
+  projects(
+    "Text in the name or description, ignoring case. Matched as one phrase."
+    q: String
+    status: ProjectStatus
+    "1 to 100."
+    limit: Int! = 20
+    offset: Int! = 0
+  ): ProjectPage!
+
+  "Null when the project does not exist."
+  project(id: UUID!): Project
+
+  "Null when the task does not exist in this project."
+  task(projectId: UUID!, id: UUID!): Task
+}
+
+type Mutation {
+  createProject(input: CreateProjectInput!): Project!
+
+  "Fields that are left out keep their value."
+  updateProject(id: UUID!, input: UpdateProjectInput!): Project!
+
+  "Also deletes the project's tasks. Returns the id of the project."
+  deleteProject(id: UUID!): UUID!
+
+  createTask(projectId: UUID!, input: CreateTaskInput!): Task!
+
+  "Fields that are left out keep their value."
+  updateTask(projectId: UUID!, id: UUID!, input: UpdateTaskInput!): Task!
+
+  "Returns the id of the task."
+  deleteTask(projectId: UUID!, id: UUID!): UUID!
+}
+
+"A group of tasks."
+type Project {
+  id: UUID!
+  "Unique among all projects, ignoring case."
+  name: String!
+  description: String!
+  "Follows from the tasks."
+  status: ProjectStatus!
+  createdAt: Time!
+  "When the project itself was last edited. Changes to its tasks do not count."
+  updatedAt: Time!
+
+  "The project's tasks, newest first."
+  tasks(
+    "Text in the description, ignoring case. Matched as one phrase."
+    q: String
+    status: TaskStatus
+    "Only tasks that are (true) or are not (false) overdue."
+    overdue: Boolean
+    "1 to 100, for each project."
+    limit: Int! = 20
+    offset: Int! = 0
+  ): TaskPage!
+}
+
+"A piece of work in a project."
+type Task {
+  id: UUID!
+  description: String!
+  dueDate: Date
+  status: TaskStatus!
+  "True when the due date is before today (UTC) and the task is not done."
+  overdue: Boolean!
+  createdAt: Time!
+  updatedAt: Time!
+  project: Project!
+}
+
+"Part of a list of projects."
+type ProjectPage {
+  items: [Project!]!
+  "Number of matches across all pages. Counted only when requested."
+  total: Int!
+  limit: Int!
+  offset: Int!
+}
+
+"Part of a list of tasks."
+type TaskPage {
+  items: [Task!]!
+  "Number of matches across all pages. Counted only when requested."
+  total: Int!
+  limit: Int!
+  offset: Int!
+}
+
+enum ProjectStatus {
+  "The project has unfinished tasks, or no tasks at all."
+  PENDING
+  "The project has tasks and all of them are done."
+  COMPLETED
+}
+
+"Progress of a task. Whether it is late is reported separately as overdue."
+enum TaskStatus {
+  OPEN
+  IN_PROGRESS
+  DONE
+}
+
+input CreateProjectInput {
+  "1 to 200 characters. Unique among all projects, ignoring case. Surrounding white space is removed."
+  name: String!
+  "Up to 5000 characters. Must not be null."
+  description: String
+}
+
+input UpdateProjectInput {
+  "Must not be null."
+  name: String
+  "Must not be null."
+  description: String
+}
+
+input CreateTaskInput {
+  "1 to 5000 characters."
+  description: String!
+  dueDate: Date
+  "Starts as OPEN when left out. Must not be null."
+  status: TaskStatus
+}
+
+input UpdateTaskInput {
+  "Must not be null."
+  description: String
+  "Null clears the due date."
+  dueDate: Date
+  "Must not be null."
+  status: TaskStatus
+}

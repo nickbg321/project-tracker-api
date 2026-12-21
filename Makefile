@@ -14,9 +14,10 @@ TEST_COMPOSE := docker compose -f compose.test.yaml
 help: ## Show this help
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "%-18s %s\n", $$1, $$2}'
 
-generate: ## Regenerate the API server (OpenAPI) and database code (sqlc)
+generate: ## Regenerate the API server (OpenAPI, GraphQL) and database code (sqlc)
 	$(GO_RUN) go run $(OAPI_CODEGEN) -config api/oapi-codegen.yaml api/openapi.yaml
 	$(DOCKER_RUN) $(SQLC_IMAGE) generate
+	$(GO_RUN) go tool gqlgen generate --config api/gqlgen.yaml
 
 tidy: ## Tidy go.mod
 	$(GO_RUN) go mod tidy

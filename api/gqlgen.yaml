@@ -1,0 +1,27 @@
+# Paths are relative to the repository root, where make generate runs.
+schema: [api/schema.graphql]
+exec: { filename: internal/graphql/generated.go, package: graphql }
+model: { filename: internal/graphql/model/inputs.gen.go, package: model }
+resolver: { layout: follow-schema, dir: internal/graphql, package: graphql, filename_template: "{name}.resolvers.go" }
+nullable_input_omittable: true
+omit_slice_element_pointers: true
+skip_mod_tidy: true
+models:
+  UUID: { model: projects-and-tasks-api/internal/graphql/model.UUID }
+  Date: { model: projects-and-tasks-api/internal/graphql/model.Date }
+  Int: { model: github.com/99designs/gqlgen/graphql.Int32 }
+  Project: { model: projects-and-tasks-api/internal/service.Project, fields: { tasks: { resolver: true } } }
+  Task: { model: projects-and-tasks-api/internal/service.Task, fields: { project: { resolver: true } } }
+  ProjectPage: { model: projects-and-tasks-api/internal/graphql/model.ProjectPage, fields: { items: { resolver: true }, total: { resolver: true } } }
+  TaskPage: { model: projects-and-tasks-api/internal/graphql/model.TaskPage, fields: { items: { resolver: true }, total: { resolver: true } } }
+  ProjectStatus:
+    model: projects-and-tasks-api/internal/service.ProjectStatus
+    enum_values:
+      PENDING: { value: projects-and-tasks-api/internal/service.ProjectPending }
+      COMPLETED: { value: projects-and-tasks-api/internal/service.ProjectCompleted }
+  TaskStatus:
+    model: projects-and-tasks-api/internal/service.Status
+    enum_values:
+      OPEN: { value: projects-and-tasks-api/internal/service.StatusOpen }
+      IN_PROGRESS: { value: projects-and-tasks-api/internal/service.StatusInProgress }
+      DONE: { value: projects-and-tasks-api/internal/service.StatusDone }
