@@ -18,9 +18,9 @@ import (
 const (
 	defaultBatchWait = time.Millisecond
 
-	// maxTokens limits the length of a request, in names and symbols. gqlgen
-	// checks a request before costLimit sees it, which takes time that grows with
-	// the square of the length and does not stop at the request timeout.
+	// maxTokens limits the length of a request, in names and symbols. Checking
+	// a request takes time that grows with the square of its length, and does not
+	// stop at the request timeout.
 	maxTokens = 2000
 )
 
@@ -45,7 +45,6 @@ func NewHandler(svc *service.Service, opts Options) http.Handler {
 	srv.AddTransport(transport.POST{})
 	srv.SetErrorPresenter(presentError(opts.Log))
 	srv.SetRecoverFunc(recoverPanic(opts.Log))
-	srv.Use(costLimit{})
 	srv.SetParserTokenLimit(maxTokens)
 	srv.SetDisableSuggestion(!opts.Debug)
 	if opts.Debug {

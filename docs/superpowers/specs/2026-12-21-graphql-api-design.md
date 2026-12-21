@@ -92,16 +92,16 @@ enum TaskStatus    { OPEN IN_PROGRESS DONE }
 - The playground page is the one that ships with gqlgen. It loads GraphiQL from a public CDN, so the browser needs
   internet access.
 
-**Complexity limit: 10,000 per request**, because there is no authentication. A field costs 1, a list costs its `limit`
-times what is selected in each item, and a field that queries the database costs 10 extra. So 100 projects with 10 tasks
-each is accepted, and 100 projects with 100 full tasks each is refused before any SQL runs.
+**No complexity limit.** A custom one was built and then removed at the user's request.
+gqlgen's own is not used, because nested fragments make it take exponential time. A short query with nested lists can
+therefore return very much data. This needs another look before the API is open to people who are not trusted.
 
-Requests are also limited to 2,000 tokens, because validation takes time that grows with the square of their length.
+Requests are limited to 2,000 tokens, because validation takes time that grows with the square of their length.
 
 ## Errors
 
 Errors carry `extensions.code` with the same codes as REST (`bad_request`, `not_found`, `project_name_taken`,
-`validation_failed`, `unavailable`, `internal_error`), plus `query_too_complex`. Errors that gqlgen itself makes, such as
+`validation_failed`, `unavailable`, `internal_error`). Errors that gqlgen itself makes, such as
 for a syntax error, keep its codes. Validation errors also have `extensions.fields`. Unexpected errors and panics are
 logged, and clients see only a generic message.
 
@@ -115,7 +115,7 @@ logged, and clients see only a generic message.
 
 ## Tests
 
-- Unit: error mapping, null handling in updates, complexity limit, and playground and introspection with `DEBUG` on and off.
+- Unit: error mapping, null handling in updates, request length, and playground and introspection with `DEBUG` on and off.
 - Integration, on Postgres: every operation, limits and filters applied per project, stale data after a mutation, and
   the SQL query counts in the table above, compared for few and many projects so an N+1 cannot return unnoticed.
 - The existing REST tests pass unchanged.

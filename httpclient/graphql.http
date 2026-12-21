@@ -79,13 +79,6 @@ mutation {
   updateTask(projectId: "{{projectId}}", id: "{{taskId}}", input: {dueDate: null}) { dueDate }
 }
 
-### Too complex: 100 projects with 100 tasks each
-GRAPHQL {{host}}/graphql
-
-query {
-  projects(limit: 100) { items { tasks(limit: 100) { items { id } } } }
-}
-
 ### Delete the task
 GRAPHQL {{host}}/graphql
 
