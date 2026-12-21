@@ -92,10 +92,10 @@ enum TaskStatus    { OPEN IN_PROGRESS DONE }
 - The playground page is the one that ships with gqlgen. It loads GraphiQL from a public CDN, so the browser needs
   internet access.
 
-**Complexity limit: 100 per request**, with gqlgen's `FixedComplexityLimit` and no cost functions of our own, as the user
-chose. Each selected field costs 1. The `limit` of a list does not count, so a short request with nested lists can still
-return very much data. In gqlgen v0.17.98, nested fragments make the calculation take exponential time (gqlgen #4420).
-The fix is merged but not released. Both need attention before untrusted people can reach the API.
+**Complexity limit: 10,000 per request**, with gqlgen's `FixedComplexityLimit`. A field costs 1, and a list costs its
+`limit` times what is selected in it. 100 projects with 10 tasks each is accepted, and 100 projects with 100 full tasks
+each is refused before any SQL runs. In gqlgen v0.17.98, nested fragments make the calculation take exponential time
+(gqlgen #4420). The fix is merged but not released, so gqlgen must be updated before untrusted people can reach the API.
 
 Requests are also limited to 2,000 tokens, because validation takes time that grows with the square of their length.
 

@@ -101,10 +101,10 @@ cannot read the schema from the API.
 - Errors have the same codes as in REST, in `extensions.code`, and `extensions.fields` lists the values that are not
   allowed. The HTTP status is usually 200 even then.
 - A request may have up to 2,000 tokens (names and symbols), which is far more than a query written by hand.
-- A request may select up to 100 fields, or it fails with `COMPLEXITY_LIMIT_EXCEEDED`. Fields in a list count once,
-  whatever its `limit`, so a short request with nested lists can still return very much data.
-- **Before opening the API to people you do not trust**, limit how much nested lists return, and update gqlgen to a
-  release after v0.17.98. Until then, a small request with nested fragments can keep a CPU core busy for hours
+- A request may have a complexity of up to 10,000, or it fails with `COMPLEXITY_LIMIT_EXCEEDED`. Each field counts as 1,
+  and everything selected in a list counts `limit` times. 100 projects with 10 tasks each is fine, 100 with 100 is not.
+- **Before opening the API to people you do not trust**, update gqlgen to a release after v0.17.98. Until then, a small
+  request with nested fragments can keep a CPU core busy for hours
   ([gqlgen #4420](https://github.com/99designs/gqlgen/issues/4420)).
 
 ## Debugging
@@ -137,7 +137,7 @@ uses the one below it.
 - **REST API:** edit `api/openapi.yaml`, then `make generate`.
 - **GraphQL API:** edit `api/schema.graphql`, then `make generate`, which adds a stub for each new resolver to
   `internal/graphql/schema.resolvers.go`. If a new nested field queries the database, load it through
-  `internal/graphql/loaders.go`.
+  `internal/graphql/loaders.go`. If it is a list, add it to `internal/graphql/complexity.go`.
 - **Rules:** validation, defaults and other behaviour are in `internal/service`. If you change a limit there, change it
   in `api/openapi.yaml` and `api/schema.graphql` too.
 - **Queries:** edit `db/queries/`, then `make generate`.

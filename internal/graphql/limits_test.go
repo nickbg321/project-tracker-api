@@ -20,28 +20,37 @@ const (
 	taskFields    = "id description dueDate status overdue createdAt updatedAt"
 )
 
+func nested(projects, tasks string) string {
+	return `projects(limit: ` + projects + `) { total items { ` + projectFields +
+		` tasks(limit: ` + tasks + `) { total items { ` + taskFields + ` } } } }`
+}
+
 func TestAcceptsReasonableRequests(t *testing.T) {
 	calls := &atomic.Int64{}
 	h := newHandler(fakeStore{calls: calls}, io.Discard)
-	query := "{ projects { total limit offset items { " + projectFields +
-		" tasks { total limit offset items { " + taskFields + " project { " + projectFields + " } } } } } }"
-	if r := run(t, h, query, nil); len(r.Errors) > 0 || calls.Load() != 2 {
+	if r := run(t, h, "{ "+nested("100", "10")+" }", nil); len(r.Errors) > 0 || calls.Load() != 2 {
 		t.Errorf("%d store calls, %+v", calls.Load(), r.Errors)
 	}
 }
 
 func TestRefusesComplexRequests(t *testing.T) {
-	var searches strings.Builder
-	for i := range 60 {
-		fmt.Fprintf(&searches, "s%d: projects(q: \"%d\") { total } ", i, i)
-	}
+	const levels = 30 // deep enough that multiplying the limits would overflow
+	deep := "{ projects(limit: 100) { items { " +
+		strings.Repeat("tasks(limit: 100) { items { project { ", levels) + "id" + strings.Repeat(" } } }", levels) + " } } }"
+
 	calls := &atomic.Int64{}
 	h := newHandler(fakeStore{calls: calls}, io.Discard)
-	for name, query := range map[string]string{
-		"many searches": "{ " + searches.String() + "}",
-		"in a fragment": "{ ...s } fragment s on Query { " + searches.String() + "}",
+	for name, tt := range map[string]struct {
+		query     string
+		variables map[string]any
+	}{
+		"100 projects with 100 tasks": {"{ " + nested("100", "100") + " }", nil},
+		"limits in variables":         {"query($n: Int!) { " + nested("$n", "$n") + " }", map[string]any{"n": 100}},
+		"in a fragment":               {"{ ...p } fragment p on Query { " + nested("100", "100") + " }", nil},
+		"through the tasks' project":  {"{ projects(limit: 100) { items { tasks(limit: 100) { items { project { tasks(limit: 100) { items { description } } } } } } } }", nil},
+		"deep nesting":                {deep, nil},
 	} {
-		expectError(t, run(t, h, query, nil), "COMPLEXITY_LIMIT_EXCEEDED")
+		expectError(t, run(t, h, tt.query, tt.variables), "COMPLEXITY_LIMIT_EXCEEDED")
 		if calls.Load() != 0 {
 			t.Errorf("%s: %d store calls", name, calls.Load())
 		}
