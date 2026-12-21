@@ -41,11 +41,15 @@ func NewHandler(svc *service.Service, opts Options) http.Handler {
 
 	// There is no cache for parsed queries: without authentication, anyone could
 	// fill it with large ones.
-	srv := handler.New(NewExecutableSchema(Config{Resolvers: &Resolver{svc: svc}}))
+	srv := handler.New(NewExecutableSchema(Config{Resolvers: &Resolver{svc: svc}, Complexity: newComplexity()}))
 	srv.AddTransport(transport.POST{})
 	srv.SetErrorPresenter(presentError(opts.Log))
 	srv.SetRecoverFunc(recoverPanic(opts.Log))
 	srv.SetParserTokenLimit(maxTokens)
+	// Up to v0.17.98, a small request with nested fragments keeps this busy for
+	// hours: https://github.com/99designs/gqlgen/issues/4420. The fix is merged, so
+	// update gqlgen before opening the API to clients you do not trust.
+	srv.Use(extension.FixedComplexityLimit(maxComplexity))
 	srv.SetDisableSuggestion(!opts.Debug)
 	if opts.Debug {
 		srv.Use(extension.Introspection{})
