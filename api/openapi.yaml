@@ -1,0 +1,449 @@
+openapi: 3.0.3
+info:
+  title: Projects and Tasks API
+  version: 1.0.0
+  description: Manage projects and the tasks that belong to them.
+servers:
+  - url: http://localhost:8080
+
+# The limits below (minLength, maxLength, minimum, enum...) document the rules for
+# clients. internal/service enforces them; keep the two in step.
+
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      summary: Report whether the service is able to handle requests
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Health" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+
+  /projects:
+    get:
+      operationId: listProjects
+      summary: List projects, newest first
+      parameters:
+        - name: q
+          in: query
+          description: >-
+            Only return projects whose name or description contains this text, ignoring case and surrounding spaces.
+            Blank returns every project.
+          schema: { type: string, maxLength: 200 }
+        - name: status
+          in: query
+          description: Only return projects with this status
+          schema: { $ref: "#/components/schemas/ProjectStatus" }
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Offset"
+      responses:
+        "200":
+          description: A page of projects
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProjectList" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "500": { $ref: "#/components/responses/InternalError" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+    post:
+      operationId: createProject
+      summary: Create a project
+      requestBody: { $ref: "#/components/requestBodies/ProjectBody" }
+      responses:
+        "201":
+          description: The created project
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Project" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "408": { $ref: "#/components/responses/RequestTimeout" }
+        "413": { $ref: "#/components/responses/PayloadTooLarge" }
+        "415": { $ref: "#/components/responses/UnsupportedMediaType" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "500": { $ref: "#/components/responses/InternalError" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+
+  /projects/{projectId}:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+    get:
+      operationId: getProject
+      summary: Get a project
+      responses:
+        "200":
+          description: The project
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Project" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "500": { $ref: "#/components/responses/InternalError" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+    patch:
+      operationId: updateProject
+      summary: Change some of a project's values
+      description: Fields that are left out keep their value.
+      requestBody: { $ref: "#/components/requestBodies/ProjectPatchBody" }
+      responses:
+        "200":
+          description: The updated project
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Project" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "408": { $ref: "#/components/responses/RequestTimeout" }
+        "413": { $ref: "#/components/responses/PayloadTooLarge" }
+        "415": { $ref: "#/components/responses/UnsupportedMediaType" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "500": { $ref: "#/components/responses/InternalError" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+    delete:
+      operationId: deleteProject
+      summary: Delete a project and all of its tasks
+      responses:
+        "204": { description: Deleted }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "500": { $ref: "#/components/responses/InternalError" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+
+  /projects/{projectId}/tasks:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+    get:
+      operationId: listTasks
+      summary: List a project's tasks, newest first
+      parameters:
+        - name: q
+          in: query
+          description: >-
+            Only return tasks whose description contains this text, ignoring case and surrounding spaces.
+            Blank returns every task.
+          schema: { type: string, maxLength: 200 }
+        - name: status
+          in: query
+          description: Only return tasks with this status
+          schema: { $ref: "#/components/schemas/TaskStatus" }
+        - name: overdue
+          in: query
+          description: Only return tasks that are (true) or are not (false) overdue
+          schema: { type: boolean }
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Offset"
+      responses:
+        "200":
+          description: A page of tasks
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TaskList" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "500": { $ref: "#/components/responses/InternalError" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+    post:
+      operationId: createTask
+      summary: Add a task to a project
+      requestBody: { $ref: "#/components/requestBodies/TaskBody" }
+      responses:
+        "201":
+          description: The created task
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Task" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "408": { $ref: "#/components/responses/RequestTimeout" }
+        "413": { $ref: "#/components/responses/PayloadTooLarge" }
+        "415": { $ref: "#/components/responses/UnsupportedMediaType" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "500": { $ref: "#/components/responses/InternalError" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+
+  /projects/{projectId}/tasks/{taskId}:
+    parameters:
+      - $ref: "#/components/parameters/ProjectId"
+      - $ref: "#/components/parameters/TaskId"
+    get:
+      operationId: getTask
+      summary: Get a task
+      responses:
+        "200":
+          description: The task
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Task" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "500": { $ref: "#/components/responses/InternalError" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+    patch:
+      operationId: updateTask
+      summary: Change some of a task's values
+      description: Fields that are left out keep their value. Set dueDate to null to clear it.
+      requestBody: { $ref: "#/components/requestBodies/TaskPatchBody" }
+      responses:
+        "200":
+          description: The updated task
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Task" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "408": { $ref: "#/components/responses/RequestTimeout" }
+        "413": { $ref: "#/components/responses/PayloadTooLarge" }
+        "415": { $ref: "#/components/responses/UnsupportedMediaType" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "500": { $ref: "#/components/responses/InternalError" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+    delete:
+      operationId: deleteTask
+      summary: Delete a task
+      responses:
+        "204": { description: Deleted }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "500": { $ref: "#/components/responses/InternalError" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+
+components:
+  parameters:
+    ProjectId:
+      name: projectId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    TaskId:
+      name: taskId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    Limit:
+      name: limit
+      in: query
+      schema: { type: integer, format: int32, minimum: 1, maximum: 100, default: 20 }
+    Offset:
+      name: offset
+      in: query
+      schema: { type: integer, format: int32, minimum: 0, default: 0 }
+
+  requestBodies:
+    ProjectBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ProjectInput" }
+    TaskBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/TaskInput" }
+    ProjectPatchBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ProjectPatch" }
+    TaskPatchBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/TaskPatch" }
+
+  responses:
+    BadRequest:
+      description: The request could not be parsed
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    NotFound:
+      description: The project or task does not exist
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Conflict:
+      description: |
+        The request clashes with existing data. `code` says how:
+        - `project_name_taken`: another project has this name, ignoring case and surrounding white space
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example: { code: project_name_taken, message: a project with this name already exists }
+    RequestTimeout:
+      description: The request body took too long to arrive
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    PayloadTooLarge:
+      description: The request body is larger than 1 MiB
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    UnsupportedMediaType:
+      description: The Content-Type is not application/json
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    ValidationFailed:
+      description: The request was understood but a value is not allowed
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    InternalError:
+      description: Something went wrong on the server
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Unavailable:
+      description: The service is temporarily unable to handle the request
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+
+  schemas:
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, example: ok }
+
+    ProjectStatus:
+      type: string
+      enum: [pending, completed]
+      description: >-
+        Completed when the project has tasks and all of them are done, otherwise pending. Set by the server.
+
+    ProjectInput:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: Unique among all projects, ignoring case. Surrounding white space is removed.
+          example: Website relaunch
+        description:
+          type: string
+          maxLength: 5000
+          default: ""
+
+    ProjectPatch:
+      type: object
+      additionalProperties: false
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200, example: Website relaunch 2027 }
+        description: { type: string, maxLength: 5000 }
+
+    Project:
+      type: object
+      required: [id, name, description, status, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        description: { type: string }
+        status: { $ref: "#/components/schemas/ProjectStatus" }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    ProjectList:
+      type: object
+      required: [items, total, limit, offset]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Project" }
+        total: { type: integer, format: int64, description: Number of matches across all pages }
+        limit: { type: integer, format: int32 }
+        offset: { type: integer, format: int32 }
+
+    TaskStatus:
+      type: string
+      enum: [open, in_progress, done]
+      description: Progress of a task. Whether it is late is reported separately as overdue.
+
+    TaskInput:
+      type: object
+      additionalProperties: false
+      required: [description]
+      properties:
+        description:
+          type: string
+          minLength: 1
+          maxLength: 5000
+          example: Write the launch announcement
+        dueDate:
+          type: string
+          format: date
+          nullable: true
+          example: "2027-01-31"
+        status:
+          allOf:
+            - $ref: "#/components/schemas/TaskStatus"
+          default: open
+
+    TaskPatch:
+      type: object
+      additionalProperties: false
+      properties:
+        description: { type: string, minLength: 1, maxLength: 5000 }
+        dueDate:
+          type: string
+          format: date
+          nullable: true
+          description: Null clears the due date
+          example: "2027-01-31"
+        status: { $ref: "#/components/schemas/TaskStatus" }
+
+    Task:
+      type: object
+      required: [id, projectId, description, status, overdue, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        projectId: { type: string, format: uuid }
+        description: { type: string }
+        dueDate: { type: string, format: date }
+        status: { $ref: "#/components/schemas/TaskStatus" }
+        overdue:
+          type: boolean
+          description: True when the due date is before today (UTC) and the task is not done
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    TaskList:
+      type: object
+      required: [items, total, limit, offset]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Task" }
+        total: { type: integer, format: int64, description: Number of matches across all pages }
+        limit: { type: integer, format: int32 }
+        offset: { type: integer, format: int32 }
+
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          description: Identifies the kind of error. Use this, not message, to tell errors apart.
+          example: validation_failed
+        message: { type: string }
+        fields:
+          type: array
+          items: { $ref: "#/components/schemas/FieldError" }
+
+    FieldError:
+      type: object
+      required: [field, message]
+      properties:
+        field: { type: string, example: name }
+        message: { type: string, example: name must not be blank }

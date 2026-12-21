@@ -1,0 +1,42 @@
+# Development only. The production image is built from Dockerfile ("make image").
+name: projects-tasks
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+      POSTGRES_DB: app
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres:/var/lib/postgresql
+    healthcheck:
+      test: pg_isready -h 127.0.0.1 -U app
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  api:
+    image: projects-and-tasks-api:dev
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    env_file: .env
+    environment:
+      PORT: ${PORT:-8080} # keeps the container in step with the published port
+    ports:
+      - "127.0.0.1:${PORT:-8080}:${PORT:-8080}"
+      # Delve can run any code in the container, so keep this on localhost.
+      - "127.0.0.1:${DEBUG_PORT:-2345}:2345"
+    volumes:
+      - .:/src:ro
+      - go-build:/root/.cache/go-build
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres:
+  go-build:

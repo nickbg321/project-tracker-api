@@ -1,0 +1,4 @@
+# Start the API with "make dev" and select the "local" environment.
+
+### Health check: 200, or 503 when the database is unreachable
+GET {{host}}/health

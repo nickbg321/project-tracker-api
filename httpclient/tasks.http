@@ -1,0 +1,65 @@
+# Start the API with "make dev" and select the "local" environment.
+# Replace the IDs with a project from projects.http and a task from the responses below.
+@projectId = 00000000-0000-0000-0000-000000000000
+@taskId = 00000000-0000-0000-0000-000000000000
+
+### Create a task (due in the past, so it is overdue)
+POST {{host}}/projects/{{projectId}}/tasks
+Content-Type: application/json
+
+{
+  "description": "Write the launch announcement",
+  "dueDate": "2026-01-31",
+  "status": "open"
+}
+
+### Create a task with only a description (status defaults to open)
+POST {{host}}/projects/{{projectId}}/tasks
+Content-Type: application/json
+
+{
+  "description": "Collect feedback"
+}
+
+### List the project's tasks
+GET {{host}}/projects/{{projectId}}/tasks?limit=20&offset=0
+
+### Search the project's tasks, together with a filter
+GET {{host}}/projects/{{projectId}}/tasks?q=launch&status=open
+
+### List overdue tasks
+GET {{host}}/projects/{{projectId}}/tasks?overdue=true
+
+### List tasks by status: open, in_progress or done
+GET {{host}}/projects/{{projectId}}/tasks?status=open
+
+### Get the task
+GET {{host}}/projects/{{projectId}}/tasks/{{taskId}}
+
+### Update the task (fields you leave out keep their value)
+PATCH {{host}}/projects/{{projectId}}/tasks/{{taskId}}
+Content-Type: application/json
+
+{
+  "status": "in_progress"
+}
+
+### Clear the task's due date
+PATCH {{host}}/projects/{{projectId}}/tasks/{{taskId}}
+Content-Type: application/json
+
+{
+  "dueDate": null
+}
+
+### Validation error: unknown status (422)
+POST {{host}}/projects/{{projectId}}/tasks
+Content-Type: application/json
+
+{
+  "description": "Publish",
+  "status": "overdue"
+}
+
+### Delete the task
+DELETE {{host}}/projects/{{projectId}}/tasks/{{taskId}}

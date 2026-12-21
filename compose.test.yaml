@@ -1,0 +1,33 @@
+name: projects-tasks-test
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_PASSWORD: test
+    tmpfs: /var/lib/postgresql
+    healthcheck:
+      test: pg_isready -h 127.0.0.1 -U postgres
+      interval: 1s
+      timeout: 3s
+      retries: 30
+
+  test:
+    image: golang:1.27
+    working_dir: /src
+    command: go test -count=1 -tags integration ./...
+    environment:
+      HOME: /tmp
+      GOCACHE: /go/cache
+      TEST_DATABASE_URL: postgres://postgres:test@postgres:5432/postgres?sslmode=disable
+    volumes:
+      - .:/src
+      - go:/go
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  go: # shared with the Makefile so builds are cached; external so "down -v" keeps it
+    name: projects-tasks-go
+    external: true

@@ -1,0 +1,8 @@
+package: api
+output: internal/api/api.gen.go
+generate:
+  echo5-server: true
+  strict-server: true
+  models: true
+output-options:
+  nullable-type: true # tells "dueDate": null apart from a missing dueDate
