@@ -144,7 +144,7 @@ uses the one below it.
 - **Queries:** edit `db/queries/`, then `make generate`.
 - **Schema:** add a file to `db/migrations/`, numbered one higher than the last one there, then `make generate`.
 
-Never edit `internal/api/api.gen.go`, `internal/graphql/generated.go`, `internal/graphql/model/models.gen.go` or
+Never edit `internal/rest/api/api.gen.go`, `internal/graphql/generated.go`, `internal/graphql/model/models.gen.go` or
 `internal/db/` by hand.
 
 ## Production

@@ -9,7 +9,7 @@ import (
 
 	"github.com/labstack/echo/v5"
 
-	"projects-and-tasks-api/internal/api"
+	"projects-and-tasks-api/internal/rest/api"
 	"projects-and-tasks-api/internal/service"
 )
 

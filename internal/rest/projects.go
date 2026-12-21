@@ -3,7 +3,7 @@ package rest
 import (
 	"context"
 
-	"projects-and-tasks-api/internal/api"
+	"projects-and-tasks-api/internal/rest/api"
 	"projects-and-tasks-api/internal/service"
 )
 

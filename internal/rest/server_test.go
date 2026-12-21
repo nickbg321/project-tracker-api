@@ -19,9 +19,9 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
-	"projects-and-tasks-api/internal/api"
 	"projects-and-tasks-api/internal/db"
 	"projects-and-tasks-api/internal/rest"
+	"projects-and-tasks-api/internal/rest/api"
 	"projects-and-tasks-api/internal/service"
 )
 

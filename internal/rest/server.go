@@ -20,7 +20,7 @@ import (
 	"github.com/labstack/echo/v5"
 	"github.com/labstack/echo/v5/middleware"
 
-	"projects-and-tasks-api/internal/api"
+	"projects-and-tasks-api/internal/rest/api"
 	"projects-and-tasks-api/internal/service"
 )
 

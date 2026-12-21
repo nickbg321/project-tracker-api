@@ -12,7 +12,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"projects-and-tasks-api/internal/api"
+	"projects-and-tasks-api/internal/rest/api"
 	"projects-and-tasks-api/internal/service"
 	"projects-and-tasks-api/test/dbtest"
 )

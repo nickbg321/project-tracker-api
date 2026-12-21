@@ -16,8 +16,8 @@ import (
 	"github.com/pressly/goose/v3"
 
 	sqlfiles "projects-and-tasks-api/db"
-	"projects-and-tasks-api/internal/api"
 	"projects-and-tasks-api/internal/db"
+	"projects-and-tasks-api/internal/rest/api"
 	"projects-and-tasks-api/internal/service"
 )
 
