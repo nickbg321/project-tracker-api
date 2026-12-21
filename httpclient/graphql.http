@@ -41,7 +41,7 @@ query {
 GRAPHQL {{host}}/graphql
 
 query {
-  task(projectId: "{{projectId}}", id: "{{taskId}}") { id description dueDate status overdue project { name } }
+  task(id: "{{taskId}}") { id description dueDate status overdue project { name } }
 }
 
 ### Create a project (names are unique: change it to run this again, or you get project_name_taken)
@@ -69,21 +69,21 @@ mutation {
 GRAPHQL {{host}}/graphql
 
 mutation {
-  updateTask(projectId: "{{projectId}}", id: "{{taskId}}", input: {status: DONE}) { status project { status } }
+  updateTask(id: "{{taskId}}", input: {status: DONE}) { status project { status } }
 }
 
 ### Clear the task's due date
 GRAPHQL {{host}}/graphql
 
 mutation {
-  updateTask(projectId: "{{projectId}}", id: "{{taskId}}", input: {dueDate: null}) { dueDate }
+  updateTask(id: "{{taskId}}", input: {dueDate: null}) { dueDate }
 }
 
 ### Delete the task
 GRAPHQL {{host}}/graphql
 
 mutation {
-  deleteTask(projectId: "{{projectId}}", id: "{{taskId}}")
+  deleteTask(id: "{{taskId}}")
 }
 
 ### Delete the project (also deletes its tasks)

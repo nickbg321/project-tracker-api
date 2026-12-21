@@ -53,7 +53,7 @@ func (f fakeStore) GetProject(context.Context, uuid.UUID) (db.Project, error) {
 	return db.Project{}, f.called()
 }
 
-func (f fakeStore) GetTask(context.Context, db.GetTaskParams) (db.GetTaskRow, error) {
+func (f fakeStore) GetTask(context.Context, uuid.UUID) (db.GetTaskRow, error) {
 	return db.GetTaskRow{}, f.called()
 }
 
@@ -162,7 +162,7 @@ func TestValidationErrorNamesTheField(t *testing.T) {
 
 func TestMissingIsNull(t *testing.T) {
 	h := newHandler(fakeStore{err: pgx.ErrNoRows}, io.Discard)
-	r := run(t, h, `{ project(id: "`+projectID+`") { id } task(projectId: "`+projectID+`", id: "`+taskID+`") { id } }`, nil)
+	r := run(t, h, `{ project(id: "`+projectID+`") { id } task(id: "`+taskID+`") { id } }`, nil)
 	if string(r.Data) != `{"project":null,"task":null}` || len(r.Errors) != 0 {
 		t.Errorf("got %s, %+v", r.Data, r.Errors)
 	}
@@ -209,7 +209,7 @@ func TestOnlyJSONPost(t *testing.T) {
 }
 
 func TestNullInputs(t *testing.T) {
-	updateTask := `mutation($in: UpdateTaskInput!) { updateTask(projectId: "` + projectID + `", id: "` + taskID + `", input: $in) { id } }`
+	updateTask := `mutation($in: UpdateTaskInput!) { updateTask(id: "` + taskID + `", input: $in) { id } }`
 	for name, tt := range map[string]struct {
 		query string
 		input map[string]any
@@ -239,7 +239,7 @@ func TestBadDates(t *testing.T) {
 		h := newHandler(fakeStore{calls: calls}, io.Discard)
 		for _, query := range []string{
 			`mutation($date: Date) { createTask(projectId: "` + projectID + `", input: {description: "x", dueDate: $date}) { id } }`,
-			`mutation($date: Date) { updateTask(projectId: "` + projectID + `", id: "` + taskID + `", input: {dueDate: $date}) { id } }`,
+			`mutation($date: Date) { updateTask(id: "` + taskID + `", input: {dueDate: $date}) { id } }`,
 		} {
 			e := expectError(t, run(t, h, query, map[string]any{"date": date}), "bad_request")
 			if e.Message != "dates must be real and written as YYYY-MM-DD" || calls.Load() != 0 {

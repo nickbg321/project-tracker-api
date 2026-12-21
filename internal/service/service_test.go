@@ -28,6 +28,10 @@ func (f *fakeStore) LockProject(context.Context, uuid.UUID) (string, error) {
 	return "pending", f.lockProjectErr
 }
 
+func (f *fakeStore) LockProjectOfTask(context.Context, uuid.UUID) (db.LockProjectOfTaskRow, error) {
+	return db.LockProjectOfTaskRow{Status: "pending"}, f.lockProjectErr
+}
+
 func (f *fakeStore) CountProjectTasks(context.Context, uuid.UUID) (db.CountProjectTasksRow, error) {
 	return db.CountProjectTasksRow{Total: 1, Unfinished: 1}, nil
 }
@@ -46,7 +50,7 @@ func (f *fakeStore) CountProjects(context.Context, db.CountProjectsParams) (int6
 	return 0, nil
 }
 
-func (f *fakeStore) GetTask(context.Context, db.GetTaskParams) (db.GetTaskRow, error) {
+func (f *fakeStore) GetTask(context.Context, uuid.UUID) (db.GetTaskRow, error) {
 	return db.GetTaskRow{}, pgx.ErrNoRows
 }
 
@@ -80,7 +84,7 @@ func TestValidation(t *testing.T) {
 	}{
 		"blank name":     {second(svc.CreateProject(ctx, service.ProjectInput{Name: " "})), "name"},
 		"both fields":    {second(svc.UpdateProject(ctx, id, service.ProjectPatch{Name: ptr(""), Description: ptr(strings.Repeat("a", 5001))})), "name,description"},
-		"blank task":     {second(svc.UpdateTask(ctx, id, id, service.TaskPatch{Description: ptr(" ")})), "description"},
+		"blank task":     {second(svc.UpdateTask(ctx, id, service.TaskPatch{Description: ptr(" ")})), "description"},
 		"unknown status": {second(svc.CreateTask(ctx, id, service.TaskInput{Description: "a", Status: ptr(service.Status("late"))})), "status"},
 		"limit":          {second(svc.ListProjects(ctx, service.ProjectQuery{PageRequest: service.PageRequest{Limit: ptr(int32(101))}})), "limit"},
 		"filter and paging": {second(svc.ListTasks(ctx, id, service.TaskQuery{
@@ -106,8 +110,9 @@ func TestNotFound(t *testing.T) {
 	svc := service.New(&fakeStore{lockProjectErr: pgx.ErrNoRows})
 	ctx, id := t.Context(), uuid.New()
 
-	_, getErr := svc.GetTask(ctx, id, id)
+	_, getErr := svc.GetTask(ctx, id)
 	_, createErr := svc.CreateTask(ctx, id, service.TaskInput{Description: "a"})
+	_, updateErr := svc.UpdateTask(ctx, id, service.TaskPatch{Status: ptr(service.StatusDone)})
 	for _, tt := range []struct {
 		err  error
 		want string
@@ -115,6 +120,8 @@ func TestNotFound(t *testing.T) {
 		{getErr, "task"},
 		{svc.DeleteProject(ctx, id), "project"},
 		{createErr, "project"},
+		{updateErr, "task"},
+		{svc.DeleteTask(ctx, id), "task"},
 	} {
 		var missing *service.NotFoundError
 		if !errors.As(tt.err, &missing) || missing.Resource != tt.want {

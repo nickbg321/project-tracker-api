@@ -4,6 +4,7 @@ import (
 	"context"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/oapi-codegen/nullable"
 	"github.com/oapi-codegen/runtime/types"
 
@@ -35,7 +36,7 @@ func (h *handler) CreateTask(ctx context.Context, r api.CreateTaskRequestObject)
 }
 
 func (h *handler) GetTask(ctx context.Context, r api.GetTaskRequestObject) (api.GetTaskResponseObject, error) {
-	t, err := h.svc.GetTask(ctx, r.ProjectId, r.TaskId)
+	t, err := h.findTask(ctx, r.ProjectId, r.TaskId)
 	if err != nil {
 		return nil, err
 	}
@@ -43,7 +44,14 @@ func (h *handler) GetTask(ctx context.Context, r api.GetTaskRequestObject) (api.
 }
 
 func (h *handler) UpdateTask(ctx context.Context, r api.UpdateTaskRequestObject) (api.UpdateTaskResponseObject, error) {
-	t, err := h.svc.UpdateTask(ctx, r.ProjectId, r.TaskId, taskPatch(r.Body))
+	patch := taskPatch(r.Body)
+	if err := patch.Validate(); err != nil { // first, so bad input is a 422 even if the task is missing
+		return nil, err
+	}
+	if _, err := h.findTask(ctx, r.ProjectId, r.TaskId); err != nil {
+		return nil, err
+	}
+	t, err := h.svc.UpdateTask(ctx, r.TaskId, patch)
 	if err != nil {
 		return nil, err
 	}
@@ -51,10 +59,23 @@ func (h *handler) UpdateTask(ctx context.Context, r api.UpdateTaskRequestObject)
 }
 
 func (h *handler) DeleteTask(ctx context.Context, r api.DeleteTaskRequestObject) (api.DeleteTaskResponseObject, error) {
-	if err := h.svc.DeleteTask(ctx, r.ProjectId, r.TaskId); err != nil {
+	if _, err := h.findTask(ctx, r.ProjectId, r.TaskId); err != nil {
+		return nil, err
+	}
+	if err := h.svc.DeleteTask(ctx, r.TaskId); err != nil {
 		return nil, err
 	}
 	return api.DeleteTask204Response{}, nil
+}
+
+// findTask returns the task if it belongs to the project in the path. Tasks never
+// move to another project, so the answer stays true for a change that follows.
+func (h *handler) findTask(ctx context.Context, projectID, id uuid.UUID) (service.Task, error) {
+	t, err := h.svc.GetTask(ctx, id)
+	if err == nil && t.ProjectID != projectID {
+		err = &service.NotFoundError{Resource: "task"}
+	}
+	return t, err
 }
 
 func taskInput(b *api.TaskInput) service.TaskInput {

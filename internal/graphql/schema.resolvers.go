@@ -46,17 +46,17 @@ func (r *mutationResolver) CreateTask(ctx context.Context, projectID uuid.UUID, 
 }
 
 // UpdateTask is the resolver for the updateTask field.
-func (r *mutationResolver) UpdateTask(ctx context.Context, projectID uuid.UUID, id uuid.UUID, input model.UpdateTaskInput) (*model.Task, error) {
+func (r *mutationResolver) UpdateTask(ctx context.Context, id uuid.UUID, input model.UpdateTaskInput) (*model.Task, error) {
 	patch, err := taskPatch(input)
 	if err != nil {
 		return nil, err
 	}
-	return taskResult(r.svc.UpdateTask(ctx, projectID, id, patch))
+	return taskResult(r.svc.UpdateTask(ctx, id, patch))
 }
 
 // DeleteTask is the resolver for the deleteTask field.
-func (r *mutationResolver) DeleteTask(ctx context.Context, projectID uuid.UUID, id uuid.UUID) (uuid.UUID, error) {
-	return id, r.svc.DeleteTask(ctx, projectID, id)
+func (r *mutationResolver) DeleteTask(ctx context.Context, id uuid.UUID) (uuid.UUID, error) {
+	return id, r.svc.DeleteTask(ctx, id)
 }
 
 // Tasks is the resolver for the tasks field.
@@ -110,8 +110,8 @@ func (r *queryResolver) Project(ctx context.Context, id uuid.UUID) (*model.Proje
 }
 
 // Task is the resolver for the task field.
-func (r *queryResolver) Task(ctx context.Context, projectID uuid.UUID, id uuid.UUID) (*model.Task, error) {
-	return orNull(taskResult(r.svc.GetTask(ctx, projectID, id)))
+func (r *queryResolver) Task(ctx context.Context, id uuid.UUID) (*model.Task, error) {
+	return orNull(taskResult(r.svc.GetTask(ctx, id)))
 }
 
 // Project is the resolver for the project field.

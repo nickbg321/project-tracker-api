@@ -37,6 +37,12 @@ DELETE FROM projects WHERE id = $1;
 -- Makes other changes to this project's tasks wait until the transaction ends.
 SELECT status FROM projects WHERE id = $1 FOR NO KEY UPDATE;
 
+-- name: LockProjectOfTask :one
+-- Like LockProject, for the project that the task belongs to.
+SELECT id, status FROM projects
+WHERE id = (SELECT project_id FROM tasks WHERE tasks.id = sqlc.arg('task_id'))
+FOR NO KEY UPDATE;
+
 -- name: SetProjectStatus :exec
 -- Leaves updated_at alone: it is the time of the last edit to the project itself.
 UPDATE projects SET status = sqlc.arg('status') WHERE id = sqlc.arg('id');

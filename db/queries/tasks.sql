@@ -52,7 +52,7 @@ RETURNING *, COALESCE(due_date < (now() AT TIME ZONE 'UTC')::date AND status <> 
 
 -- name: GetTask :one
 SELECT *, COALESCE(due_date < (now() AT TIME ZONE 'UTC')::date AND status <> 'done', false)::boolean AS overdue
-FROM tasks WHERE project_id = sqlc.arg('project_id') AND id = sqlc.arg('id');
+FROM tasks WHERE id = $1;
 
 -- name: UpdateTask :one
 -- Null arguments keep the current value, except that due_date can itself be set
@@ -62,11 +62,11 @@ UPDATE tasks SET
     due_date = CASE WHEN sqlc.arg('set_due_date')::boolean THEN sqlc.narg('due_date')::date ELSE due_date END,
     status = COALESCE(sqlc.narg('status')::text, status),
     updated_at = now()
-WHERE project_id = sqlc.arg('project_id') AND id = sqlc.arg('id')
+WHERE id = sqlc.arg('id')
 RETURNING *, COALESCE(due_date < (now() AT TIME ZONE 'UTC')::date AND status <> 'done', false)::boolean AS overdue;
 
 -- name: DeleteTask :execrows
-DELETE FROM tasks WHERE project_id = sqlc.arg('project_id') AND id = sqlc.arg('id');
+DELETE FROM tasks WHERE id = $1;
 
 -- name: CountProjectTasks :one
 SELECT count(*) AS total, count(*) FILTER (WHERE status <> 'done') AS unfinished

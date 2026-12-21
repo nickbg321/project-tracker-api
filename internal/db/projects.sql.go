@@ -175,6 +175,25 @@ func (q *Queries) LockProject(ctx context.Context, id uuid.UUID) (string, error)
 	return status, err
 }
 
+const lockProjectOfTask = `-- name: LockProjectOfTask :one
+SELECT id, status FROM projects
+WHERE id = (SELECT project_id FROM tasks WHERE tasks.id = $1)
+FOR NO KEY UPDATE
+`
+
+type LockProjectOfTaskRow struct {
+	ID     uuid.UUID
+	Status string
+}
+
+// Like LockProject, for the project that the task belongs to.
+func (q *Queries) LockProjectOfTask(ctx context.Context, taskID uuid.UUID) (LockProjectOfTaskRow, error) {
+	row := q.db.QueryRow(ctx, lockProjectOfTask, taskID)
+	var i LockProjectOfTaskRow
+	err := row.Scan(&i.ID, &i.Status)
+	return i, err
+}
+
 const setProjectStatus = `-- name: SetProjectStatus :exec
 UPDATE projects SET status = $1 WHERE id = $2
 `

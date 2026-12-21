@@ -19,10 +19,10 @@ type Querier interface {
 	CreateProject(ctx context.Context, arg CreateProjectParams) (Project, error)
 	CreateTask(ctx context.Context, arg CreateTaskParams) (CreateTaskRow, error)
 	DeleteProject(ctx context.Context, id uuid.UUID) (int64, error)
-	DeleteTask(ctx context.Context, arg DeleteTaskParams) (int64, error)
+	DeleteTask(ctx context.Context, id uuid.UUID) (int64, error)
 	GetProject(ctx context.Context, id uuid.UUID) (Project, error)
 	GetProjects(ctx context.Context, ids []uuid.UUID) ([]Project, error)
-	GetTask(ctx context.Context, arg GetTaskParams) (GetTaskRow, error)
+	GetTask(ctx context.Context, id uuid.UUID) (GetTaskRow, error)
 	// "search" is an ILIKE pattern. Null filters match everything. Keep the
 	// conditions identical in both queries.
 	ListProjects(ctx context.Context, arg ListProjectsParams) ([]Project, error)
@@ -33,6 +33,8 @@ type Querier interface {
 	ListTasksOfProjects(ctx context.Context, arg ListTasksOfProjectsParams) ([]ListTasksOfProjectsRow, error)
 	// Makes other changes to this project's tasks wait until the transaction ends.
 	LockProject(ctx context.Context, id uuid.UUID) (string, error)
+	// Like LockProject, for the project that the task belongs to.
+	LockProjectOfTask(ctx context.Context, taskID uuid.UUID) (LockProjectOfTaskRow, error)
 	// Leaves updated_at alone: it is the time of the last edit to the project itself.
 	SetProjectStatus(ctx context.Context, arg SetProjectStatusParams) error
 	// Null arguments keep the current value.

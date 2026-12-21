@@ -46,9 +46,9 @@ type ComplexityRoot struct {
 		CreateProject func(childComplexity int, input model.CreateProjectInput) int
 		CreateTask    func(childComplexity int, projectID uuid.UUID, input model.CreateTaskInput) int
 		DeleteProject func(childComplexity int, id uuid.UUID) int
-		DeleteTask    func(childComplexity int, projectID uuid.UUID, id uuid.UUID) int
+		DeleteTask    func(childComplexity int, id uuid.UUID) int
 		UpdateProject func(childComplexity int, id uuid.UUID, input model.UpdateProjectInput) int
-		UpdateTask    func(childComplexity int, projectID uuid.UUID, id uuid.UUID, input model.UpdateTaskInput) int
+		UpdateTask    func(childComplexity int, id uuid.UUID, input model.UpdateTaskInput) int
 	}
 
 	Project struct {
@@ -71,7 +71,7 @@ type ComplexityRoot struct {
 	Query struct {
 		Project  func(childComplexity int, id uuid.UUID) int
 		Projects func(childComplexity int, q *string, status *model.ProjectStatus, limit int32, offset int32) int
-		Task     func(childComplexity int, projectID uuid.UUID, id uuid.UUID) int
+		Task     func(childComplexity int, id uuid.UUID) int
 	}
 
 	Task struct {
@@ -102,8 +102,8 @@ type MutationResolver interface {
 	UpdateProject(ctx context.Context, id uuid.UUID, input model.UpdateProjectInput) (*model.Project, error)
 	DeleteProject(ctx context.Context, id uuid.UUID) (uuid.UUID, error)
 	CreateTask(ctx context.Context, projectID uuid.UUID, input model.CreateTaskInput) (*model.Task, error)
-	UpdateTask(ctx context.Context, projectID uuid.UUID, id uuid.UUID, input model.UpdateTaskInput) (*model.Task, error)
-	DeleteTask(ctx context.Context, projectID uuid.UUID, id uuid.UUID) (uuid.UUID, error)
+	UpdateTask(ctx context.Context, id uuid.UUID, input model.UpdateTaskInput) (*model.Task, error)
+	DeleteTask(ctx context.Context, id uuid.UUID) (uuid.UUID, error)
 }
 type ProjectResolver interface {
 	Tasks(ctx context.Context, obj *model.Project, q *string, status *model.TaskStatus, overdue *bool, limit int32, offset int32) (*model.TaskPage, error)
@@ -115,7 +115,7 @@ type ProjectPageResolver interface {
 type QueryResolver interface {
 	Projects(ctx context.Context, q *string, status *model.ProjectStatus, limit int32, offset int32) (*model.ProjectPage, error)
 	Project(ctx context.Context, id uuid.UUID) (*model.Project, error)
-	Task(ctx context.Context, projectID uuid.UUID, id uuid.UUID) (*model.Task, error)
+	Task(ctx context.Context, id uuid.UUID) (*model.Task, error)
 }
 type TaskResolver interface {
 	Project(ctx context.Context, obj *model.Task) (*model.Project, error)
@@ -186,7 +186,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 			return 0, false
 		}
 
-		return e.ComplexityRoot.Mutation.DeleteTask(childComplexity, args["projectId"].(uuid.UUID), args["id"].(uuid.UUID)), true
+		return e.ComplexityRoot.Mutation.DeleteTask(childComplexity, args["id"].(uuid.UUID)), true
 	case "Mutation.updateProject":
 		if e.ComplexityRoot.Mutation.UpdateProject == nil {
 			break
@@ -208,7 +208,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 			return 0, false
 		}
 
-		return e.ComplexityRoot.Mutation.UpdateTask(childComplexity, args["projectId"].(uuid.UUID), args["id"].(uuid.UUID), args["input"].(model.UpdateTaskInput)), true
+		return e.ComplexityRoot.Mutation.UpdateTask(childComplexity, args["id"].(uuid.UUID), args["input"].(model.UpdateTaskInput)), true
 
 	case "Project.createdAt":
 		if e.ComplexityRoot.Project.CreatedAt == nil {
@@ -315,7 +315,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 			return 0, false
 		}
 
-		return e.ComplexityRoot.Query.Task(childComplexity, args["projectId"].(uuid.UUID), args["id"].(uuid.UUID)), true
+		return e.ComplexityRoot.Query.Task(childComplexity, args["id"].(uuid.UUID)), true
 
 	case "Task.createdAt":
 		if e.ComplexityRoot.Task.CreatedAt == nil {
@@ -503,8 +503,8 @@ type Query {
   "Null when the project does not exist."
   project(id: UUID!): Project
 
-  "Null when the task does not exist in this project."
-  task(projectId: UUID!, id: UUID!): Task
+  "Null when the task does not exist."
+  task(id: UUID!): Task
 }
 
 type Mutation {
@@ -519,10 +519,10 @@ type Mutation {
   createTask(projectId: UUID!, input: CreateTaskInput!): Task!
 
   "Fields that are left out keep their value."
-  updateTask(projectId: UUID!, id: UUID!, input: UpdateTaskInput!): Task!
+  updateTask(id: UUID!, input: UpdateTaskInput!): Task!
 
   "Returns the id of the task."
-  deleteTask(projectId: UUID!, id: UUID!): UUID!
+  deleteTask(id: UUID!): UUID!
 }
 
 "A group of tasks."
@@ -872,22 +872,14 @@ func (ec *executionContext) field_Mutation_deleteProject_args(ctx context.Contex
 func (ec *executionContext) field_Mutation_deleteTask_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
 	var err error
 	args := map[string]any{}
-	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "projectId",
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "id",
 		func(ctx context.Context, v any) (uuid.UUID, error) {
 			return ec.unmarshalNUUID2githubᚗcomᚋgoogleᚋuuidᚐUUID(ctx, v)
 		})
 	if err != nil {
 		return nil, err
 	}
-	args["projectId"] = arg0
-	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "id",
-		func(ctx context.Context, v any) (uuid.UUID, error) {
-			return ec.unmarshalNUUID2githubᚗcomᚋgoogleᚋuuidᚐUUID(ctx, v)
-		})
-	if err != nil {
-		return nil, err
-	}
-	args["id"] = arg1
+	args["id"] = arg0
 	return args, nil
 }
 
@@ -916,30 +908,22 @@ func (ec *executionContext) field_Mutation_updateProject_args(ctx context.Contex
 func (ec *executionContext) field_Mutation_updateTask_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
 	var err error
 	args := map[string]any{}
-	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "projectId",
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "id",
 		func(ctx context.Context, v any) (uuid.UUID, error) {
 			return ec.unmarshalNUUID2githubᚗcomᚋgoogleᚋuuidᚐUUID(ctx, v)
 		})
 	if err != nil {
 		return nil, err
 	}
-	args["projectId"] = arg0
-	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "id",
-		func(ctx context.Context, v any) (uuid.UUID, error) {
-			return ec.unmarshalNUUID2githubᚗcomᚋgoogleᚋuuidᚐUUID(ctx, v)
-		})
-	if err != nil {
-		return nil, err
-	}
-	args["id"] = arg1
-	arg2, err := graphql.ProcessArgField(ctx, rawArgs, "input",
+	args["id"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "input",
 		func(ctx context.Context, v any) (model.UpdateTaskInput, error) {
 			return ec.unmarshalNUpdateTaskInput2projectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐUpdateTaskInput(ctx, v)
 		})
 	if err != nil {
 		return nil, err
 	}
-	args["input"] = arg2
+	args["input"] = arg1
 	return args, nil
 }
 
@@ -1058,22 +1042,14 @@ func (ec *executionContext) field_Query_projects_args(ctx context.Context, rawAr
 func (ec *executionContext) field_Query_task_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
 	var err error
 	args := map[string]any{}
-	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "projectId",
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "id",
 		func(ctx context.Context, v any) (uuid.UUID, error) {
 			return ec.unmarshalNUUID2githubᚗcomᚋgoogleᚋuuidᚐUUID(ctx, v)
 		})
 	if err != nil {
 		return nil, err
 	}
-	args["projectId"] = arg0
-	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "id",
-		func(ctx context.Context, v any) (uuid.UUID, error) {
-			return ec.unmarshalNUUID2githubᚗcomᚋgoogleᚋuuidᚐUUID(ctx, v)
-		})
-	if err != nil {
-		return nil, err
-	}
-	args["id"] = arg1
+	args["id"] = arg0
 	return args, nil
 }
 
@@ -1337,7 +1313,7 @@ func (ec *executionContext) _Mutation_updateTask(ctx context.Context, field grap
 		},
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
-			return ec.Resolvers.Mutation().UpdateTask(ctx, fc.Args["projectId"].(uuid.UUID), fc.Args["id"].(uuid.UUID), fc.Args["input"].(model.UpdateTaskInput))
+			return ec.Resolvers.Mutation().UpdateTask(ctx, fc.Args["id"].(uuid.UUID), fc.Args["input"].(model.UpdateTaskInput))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.Task) graphql.Marshaler {
@@ -1381,7 +1357,7 @@ func (ec *executionContext) _Mutation_deleteTask(ctx context.Context, field grap
 		},
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
-			return ec.Resolvers.Mutation().DeleteTask(ctx, fc.Args["projectId"].(uuid.UUID), fc.Args["id"].(uuid.UUID))
+			return ec.Resolvers.Mutation().DeleteTask(ctx, fc.Args["id"].(uuid.UUID))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v uuid.UUID) graphql.Marshaler {
@@ -1796,7 +1772,7 @@ func (ec *executionContext) _Query_task(ctx context.Context, field graphql.Colle
 		},
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
-			return ec.Resolvers.Query().Task(ctx, fc.Args["projectId"].(uuid.UUID), fc.Args["id"].(uuid.UUID))
+			return ec.Resolvers.Query().Task(ctx, fc.Args["id"].(uuid.UUID))
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.Task) graphql.Marshaler {

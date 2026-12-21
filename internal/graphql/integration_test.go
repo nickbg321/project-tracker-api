@@ -175,7 +175,7 @@ func TestQueries(t *testing.T) {
 	h := serve(store)
 	due := time.Date(2020, 2, 29, 0, 0, 0, 0, time.UTC)
 	site, tasks := createProject(t, store, "Website", service.TaskInput{Description: "Write copy", DueDate: &due})
-	office, _ := createProject(t, store, "Office move", withStatus("Pack", service.StatusDone))
+	createProject(t, store, "Office move", withStatus("Pack", service.StatusDone))
 
 	expectJSON(t, data(t, h, `{ projects(limit: 1, offset: 1) { total limit offset items { name } } }`),
 		`{"projects": {"total": 2, "limit": 1, "offset": 1, "items": [{"name": "Website"}]}}`)
@@ -189,10 +189,10 @@ func TestQueries(t *testing.T) {
 		fmt.Sprintf(`{"project": {"id": %q, "name": "Website", "description": "", "status": "PENDING", "createdAt": %q, "updatedAt": %q}}`,
 			site.ID, timestamp(site.CreatedAt), timestamp(site.UpdatedAt)))
 	task := tasks[0]
-	expectJSON(t, data(t, h, fmt.Sprintf(`{ task(projectId: %q, id: %q) { id description dueDate status overdue createdAt updatedAt project { name } } }`, site.ID, task.ID)),
+	expectJSON(t, data(t, h, fmt.Sprintf(`{ task(id: %q) { id description dueDate status overdue createdAt updatedAt project { name } } }`, task.ID)),
 		fmt.Sprintf(`{"task": {"id": %q, "description": "Write copy", "dueDate": "2020-02-29", "status": "OPEN", "overdue": true,
 			"createdAt": %q, "updatedAt": %q, "project": {"name": "Website"}}}`, task.ID, timestamp(task.CreatedAt), timestamp(task.UpdatedAt)))
-	expectJSON(t, data(t, h, fmt.Sprintf(`{ task(projectId: %q, id: %q) { id } }`, office.ID, task.ID)), `{"task": null}`)
+	expectJSON(t, data(t, h, fmt.Sprintf(`{ task(id: %q) { id } }`, taskID)), `{"task": null}`)
 }
 
 func TestMutations(t *testing.T) {
@@ -217,11 +217,11 @@ func TestMutations(t *testing.T) {
 		{`{description: "Edit"}`, `{"description": "Edit", "dueDate": "2027-01-31", "status": "IN_PROGRESS"}`},
 		{`{dueDate: null}`, `{"description": "Edit", "dueDate": null, "status": "IN_PROGRESS"}`},
 	} {
-		got := data(t, h, fmt.Sprintf(`mutation { updateTask(projectId: %q, id: %q, input: %s) { description dueDate status } }`, project, task, step.input))
+		got := data(t, h, fmt.Sprintf(`mutation { updateTask(id: %q, input: %s) { description dueDate status } }`, task, step.input))
 		expectJSON(t, got["updateTask"], step.want)
 	}
 
-	expectJSON(t, data(t, h, fmt.Sprintf(`mutation { deleteTask(projectId: %q, id: %q) }`, project, task)), fmt.Sprintf(`{"deleteTask": %q}`, task))
+	expectJSON(t, data(t, h, fmt.Sprintf(`mutation { deleteTask(id: %q) }`, task)), fmt.Sprintf(`{"deleteTask": %q}`, task))
 	expectJSON(t, data(t, h, fmt.Sprintf(`mutation { deleteProject(id: %q) }`, project)), fmt.Sprintf(`{"deleteProject": %q}`, project))
 	expectJSON(t, data(t, h, `{ projects { total } }`), `{"projects": {"total": 0}}`)
 }
@@ -229,15 +229,15 @@ func TestMutations(t *testing.T) {
 func TestMutationErrors(t *testing.T) {
 	store := dbtest.NewStore(t, nil)
 	h := serve(store)
-	site, _ := createProject(t, store, "Site")
+	createProject(t, store, "Site")
 	for query, code := range map[string]string{
-		`mutation { createProject(input: {name: "SITE"}) { id } }`:                                                       "project_name_taken",
-		`mutation { createProject(input: {name: " "}) { id } }`:                                                          "validation_failed",
-		fmt.Sprintf(`mutation { updateProject(id: %q, input: {name: "x"}) { id } }`, taskID):                             "not_found",
-		fmt.Sprintf(`mutation { deleteProject(id: %q) }`, taskID):                                                        "not_found",
-		fmt.Sprintf(`mutation { createTask(projectId: %q, input: {description: "x"}) { id } }`, taskID):                  "not_found",
-		fmt.Sprintf(`mutation { updateTask(projectId: %q, id: %q, input: {description: "x"}) { id } }`, site.ID, taskID): "not_found",
-		fmt.Sprintf(`mutation { deleteTask(projectId: %q, id: %q) }`, site.ID, taskID):                                   "not_found",
+		`mutation { createProject(input: {name: "SITE"}) { id } }`:                                      "project_name_taken",
+		`mutation { createProject(input: {name: " "}) { id } }`:                                         "validation_failed",
+		fmt.Sprintf(`mutation { updateProject(id: %q, input: {name: "x"}) { id } }`, taskID):            "not_found",
+		fmt.Sprintf(`mutation { deleteProject(id: %q) }`, taskID):                                       "not_found",
+		fmt.Sprintf(`mutation { createTask(projectId: %q, input: {description: "x"}) { id } }`, taskID): "not_found",
+		fmt.Sprintf(`mutation { updateTask(id: %q, input: {description: "x"}) { id } }`, taskID):        "not_found",
+		fmt.Sprintf(`mutation { deleteTask(id: %q) }`, taskID):                                          "not_found",
 	} {
 		t.Log(query)
 		expectError(t, run(t, h, query, nil), code)
@@ -254,10 +254,10 @@ func TestMutationsSeeNewData(t *testing.T) {
 		}`, p.ID)),
 		`{"a": {"project": {"tasks": {"total": 1}}}, "b": {"project": {"tasks": {"total": 2}}}}`)
 
-	q, tasks := createProject(t, store, "Q", withStatus("only", service.StatusOpen))
+	_, tasks := createProject(t, store, "Q", withStatus("only", service.StatusOpen))
 	expectJSON(t, data(t, h, fmt.Sprintf(`mutation {
-			done: updateTask(projectId: %[1]q, id: %[2]q, input: {status: DONE}) { project { status } }
-			open: updateTask(projectId: %[1]q, id: %[2]q, input: {status: OPEN}) { project { status } }
-		}`, q.ID, tasks[0].ID)),
+			done: updateTask(id: %[1]q, input: {status: DONE}) { project { status } }
+			open: updateTask(id: %[1]q, input: {status: OPEN}) { project { status } }
+		}`, tasks[0].ID)),
 		`{"done": {"project": {"status": "COMPLETED"}}, "open": {"project": {"status": "PENDING"}}}`)
 }

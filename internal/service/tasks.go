@@ -43,6 +43,9 @@ type TaskPatch struct {
 	Status       *Status `validate:"omitempty,oneof=open in_progress done"`
 }
 
+// Validate reports values that UpdateTask rejects.
+func (p TaskPatch) Validate() error { return check(p) }
+
 // TaskQuery selects tasks. Nil filters match everything, and so does a blank Q.
 type TaskQuery struct {
 	Q       string  `validate:"nonul,max=200"` // text in the description, ignoring case
@@ -129,7 +132,7 @@ func (s *Service) CreateTask(ctx context.Context, projectID uuid.UUID, in TaskIn
 		return Task{}, err
 	}
 	var task Task
-	err := s.changeTasks(ctx, projectID, "project", func(q db.Querier) error {
+	err := s.addTask(ctx, projectID, func(q db.Querier) error {
 		row, err := q.CreateTask(ctx, db.CreateTaskParams{
 			ProjectID:   projectID,
 			Description: in.Description,
@@ -142,20 +145,18 @@ func (s *Service) CreateTask(ctx context.Context, projectID uuid.UUID, in TaskIn
 	return task, err
 }
 
-// GetTask finds a task within its project. A task of another project counts as
-// not found, here and in UpdateTask and DeleteTask.
-func (s *Service) GetTask(ctx context.Context, projectID, id uuid.UUID) (Task, error) {
-	row, err := s.store.GetTask(ctx, db.GetTaskParams{ProjectID: projectID, ID: id})
+func (s *Service) GetTask(ctx context.Context, id uuid.UUID) (Task, error) {
+	row, err := s.store.GetTask(ctx, id)
 	return toTask(row), orNotFound(err, "task")
 }
 
 // UpdateTask applies the patch. An empty patch changes nothing.
-func (s *Service) UpdateTask(ctx context.Context, projectID, id uuid.UUID, patch TaskPatch) (Task, error) {
-	if err := check(patch); err != nil {
+func (s *Service) UpdateTask(ctx context.Context, id uuid.UUID, patch TaskPatch) (Task, error) {
+	if err := patch.Validate(); err != nil {
 		return Task{}, err
 	}
 	if patch == (TaskPatch{}) {
-		return s.GetTask(ctx, projectID, id)
+		return s.GetTask(ctx, id)
 	}
 	if patch.ClearDueDate {
 		patch.DueDate = nil
@@ -163,7 +164,6 @@ func (s *Service) UpdateTask(ctx context.Context, projectID, id uuid.UUID, patch
 	var task Task
 	update := func(q db.Querier) error {
 		row, err := q.UpdateTask(ctx, db.UpdateTaskParams{
-			ProjectID:   projectID,
 			ID:          id,
 			Description: patch.Description,
 			SetDueDate:  patch.ClearDueDate || patch.DueDate != nil,
@@ -177,14 +177,14 @@ func (s *Service) UpdateTask(ctx context.Context, projectID, id uuid.UUID, patch
 	if patch.Status == nil { // so the project's status cannot change
 		err = update(s.store)
 	} else {
-		err = s.changeTasks(ctx, projectID, "task", update)
+		err = s.changeTask(ctx, id, update)
 	}
 	return task, err
 }
 
-func (s *Service) DeleteTask(ctx context.Context, projectID, id uuid.UUID) error {
-	return s.changeTasks(ctx, projectID, "task", func(q db.Querier) error {
-		n, err := q.DeleteTask(ctx, db.DeleteTaskParams{ProjectID: projectID, ID: id})
+func (s *Service) DeleteTask(ctx context.Context, id uuid.UUID) error {
+	return s.changeTask(ctx, id, func(q db.Querier) error {
+		n, err := q.DeleteTask(ctx, id)
 		if err == nil && n == 0 {
 			return &NotFoundError{Resource: "task"}
 		}

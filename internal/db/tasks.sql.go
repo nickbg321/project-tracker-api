@@ -150,16 +150,11 @@ func (q *Queries) CreateTask(ctx context.Context, arg CreateTaskParams) (CreateT
 }
 
 const deleteTask = `-- name: DeleteTask :execrows
-DELETE FROM tasks WHERE project_id = $1 AND id = $2
+DELETE FROM tasks WHERE id = $1
 `
 
-type DeleteTaskParams struct {
-	ProjectID uuid.UUID
-	ID        uuid.UUID
-}
-
-func (q *Queries) DeleteTask(ctx context.Context, arg DeleteTaskParams) (int64, error) {
-	result, err := q.db.Exec(ctx, deleteTask, arg.ProjectID, arg.ID)
+func (q *Queries) DeleteTask(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteTask, id)
 	if err != nil {
 		return 0, err
 	}
@@ -168,13 +163,8 @@ func (q *Queries) DeleteTask(ctx context.Context, arg DeleteTaskParams) (int64, 
 
 const getTask = `-- name: GetTask :one
 SELECT id, project_id, description, due_date, status, created_at, updated_at, COALESCE(due_date < (now() AT TIME ZONE 'UTC')::date AND status <> 'done', false)::boolean AS overdue
-FROM tasks WHERE project_id = $1 AND id = $2
+FROM tasks WHERE id = $1
 `
-
-type GetTaskParams struct {
-	ProjectID uuid.UUID
-	ID        uuid.UUID
-}
 
 type GetTaskRow struct {
 	ID          uuid.UUID
@@ -187,8 +177,8 @@ type GetTaskRow struct {
 	Overdue     bool
 }
 
-func (q *Queries) GetTask(ctx context.Context, arg GetTaskParams) (GetTaskRow, error) {
-	row := q.db.QueryRow(ctx, getTask, arg.ProjectID, arg.ID)
+func (q *Queries) GetTask(ctx context.Context, id uuid.UUID) (GetTaskRow, error) {
+	row := q.db.QueryRow(ctx, getTask, id)
 	var i GetTaskRow
 	err := row.Scan(
 		&i.ID,
@@ -353,7 +343,7 @@ UPDATE tasks SET
     due_date = CASE WHEN $2::boolean THEN $3::date ELSE due_date END,
     status = COALESCE($4::text, status),
     updated_at = now()
-WHERE project_id = $5 AND id = $6
+WHERE id = $5
 RETURNING id, project_id, description, due_date, status, created_at, updated_at, COALESCE(due_date < (now() AT TIME ZONE 'UTC')::date AND status <> 'done', false)::boolean AS overdue
 `
 
@@ -362,7 +352,6 @@ type UpdateTaskParams struct {
 	SetDueDate  bool
 	DueDate     *time.Time
 	Status      *string
-	ProjectID   uuid.UUID
 	ID          uuid.UUID
 }
 
@@ -385,7 +374,6 @@ func (q *Queries) UpdateTask(ctx context.Context, arg UpdateTaskParams) (UpdateT
 		arg.SetDueDate,
 		arg.DueDate,
 		arg.Status,
-		arg.ProjectID,
 		arg.ID,
 	)
 	var i UpdateTaskRow

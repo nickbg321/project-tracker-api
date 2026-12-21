@@ -29,7 +29,7 @@ Lives in `api/schema.graphql`.
 type Query {
   projects(q: String, status: ProjectStatus, limit: Int! = 20, offset: Int! = 0): ProjectPage!
   project(id: UUID!): Project              # null when it does not exist
-  task(projectId: UUID!, id: UUID!): Task  # null when it does not exist
+  task(id: UUID!): Task                    # null when it does not exist
 }
 
 type Mutation {
@@ -37,8 +37,8 @@ type Mutation {
   updateProject(id: UUID!, input: UpdateProjectInput!): Project!
   deleteProject(id: UUID!): UUID!          # the deleted id; also deletes its tasks
   createTask(projectId: UUID!, input: CreateTaskInput!): Task!
-  updateTask(projectId: UUID!, id: UUID!, input: UpdateTaskInput!): Task!
-  deleteTask(projectId: UUID!, id: UUID!): UUID!
+  updateTask(id: UUID!, input: UpdateTaskInput!): Task!
+  deleteTask(id: UUID!): UUID!
 }
 
 type Project {
@@ -62,7 +62,7 @@ enum TaskStatus    { OPEN IN_PROGRESS DONE }
 
 - Input fields match the REST bodies. In updates, a field that is left out keeps its value, `dueDate: null` clears the
   date, and `null` for any other field is an error, as in REST.
-- Tasks are addressed by project and task id, as in the service layer.
+- Tasks are addressed by id alone. See [the later change](2026-12-21-task-by-id-design.md).
 
 ## Efficiency
 

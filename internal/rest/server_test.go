@@ -39,8 +39,6 @@ type fakeStore struct {
 
 func (f fakeStore) InTx(_ context.Context, fn func(db.Querier) error) error { return fn(f) }
 
-func (fakeStore) LockProject(context.Context, uuid.UUID) (string, error) { return "pending", nil }
-
 func (fakeStore) CreateProject(_ context.Context, p db.CreateProjectParams) (db.Project, error) {
 	return db.Project{ID: uuid.New(), Name: p.Name, Description: p.Description}, nil
 }
@@ -49,11 +47,9 @@ func (f fakeStore) GetProject(context.Context, uuid.UUID) (db.Project, error) {
 	return db.Project{}, f.getProjectErr
 }
 
-func (fakeStore) GetTask(context.Context, db.GetTaskParams) (db.GetTaskRow, error) {
+func (fakeStore) GetTask(context.Context, uuid.UUID) (db.GetTaskRow, error) {
 	return db.GetTaskRow{}, pgx.ErrNoRows
 }
-
-func (fakeStore) DeleteTask(context.Context, db.DeleteTaskParams) (int64, error) { return 0, nil }
 
 func newHandler(store service.Store, pingErr error) http.Handler {
 	ping := func(context.Context) error { return pingErr }

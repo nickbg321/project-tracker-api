@@ -21,8 +21,8 @@ type Query {
   "Null when the project does not exist."
   project(id: UUID!): Project
 
-  "Null when the task does not exist in this project."
-  task(projectId: UUID!, id: UUID!): Task
+  "Null when the task does not exist."
+  task(id: UUID!): Task
 }
 
 type Mutation {
@@ -37,10 +37,10 @@ type Mutation {
   createTask(projectId: UUID!, input: CreateTaskInput!): Task!
 
   "Fields that are left out keep their value."
-  updateTask(projectId: UUID!, id: UUID!, input: UpdateTaskInput!): Task!
+  updateTask(id: UUID!, input: UpdateTaskInput!): Task!
 
   "Returns the id of the task."
-  deleteTask(projectId: UUID!, id: UUID!): UUID!
+  deleteTask(id: UUID!): UUID!
 }
 
 "A group of tasks."
