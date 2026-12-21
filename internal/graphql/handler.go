@@ -22,6 +22,10 @@ const (
 	// a request takes time that grows with the square of its length, and does not
 	// stop at the request timeout.
 	maxTokens = 2000
+
+	// maxComplexity is the number of fields a request may select. It does not take
+	// into account how many items a list returns.
+	maxComplexity = 100
 )
 
 // Options configures the API.
@@ -41,7 +45,7 @@ func NewHandler(svc *service.Service, opts Options) http.Handler {
 
 	// There is no cache for parsed queries: without authentication, anyone could
 	// fill it with large ones.
-	srv := handler.New(NewExecutableSchema(Config{Resolvers: &Resolver{svc: svc}, Complexity: newComplexity()}))
+	srv := handler.New(NewExecutableSchema(Config{Resolvers: &Resolver{svc: svc}}))
 	srv.AddTransport(transport.POST{})
 	srv.SetErrorPresenter(presentError(opts.Log))
 	srv.SetRecoverFunc(recoverPanic(opts.Log))
