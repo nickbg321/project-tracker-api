@@ -1,0 +1,75 @@
+# Start the API with "make dev" and select the "local" environment.
+# Replace the IDs with a project from projects.http and a task from the responses below.
+@projectId = 24c71d51-96d4-f580-7c0a-a84b7553601f
+@taskId = 0190a000-0000-7000-8000-000000000002
+
+### Get a task and its project
+GRAPHQL {{host}}/graphql
+
+query {
+  task(id: "{{taskId}}") {
+    id
+    description
+    dueDate
+    status
+    overdue
+    project {
+      name
+    }
+  }
+}
+
+### Create a task
+GRAPHQL {{host}}/graphql
+
+mutation {
+  createTask(
+    projectId: "{{projectId}}"
+    input: {
+      description: "Write copy"
+      dueDate: "2027-01-31"
+    }
+  ) {
+    id
+    status
+    dueDate
+  }
+}
+
+### Update the task
+GRAPHQL {{host}}/graphql
+
+mutation {
+  updateTask(
+    id: "{{taskId}}"
+    input: {
+      status: DONE
+    }
+  ) {
+    status
+    project {
+      status
+    }
+  }
+}
+
+### Clear the task's due date
+GRAPHQL {{host}}/graphql
+
+mutation {
+  updateTask(
+    id: "{{taskId}}"
+    input: {
+      dueDate: null
+    }
+  ) {
+    dueDate
+  }
+}
+
+### Delete the task
+GRAPHQL {{host}}/graphql
+
+mutation {
+  deleteTask(id: "{{taskId}}")
+}

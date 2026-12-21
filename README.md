@@ -30,8 +30,9 @@ curl localhost:8080/projects/$PROJECT_ID/tasks -H 'Content-Type: application/jso
 curl "localhost:8080/projects/$PROJECT_ID/tasks?overdue=true"
 ```
 
-There are also ready-made requests for the JetBrains HTTP client in [`httpclient/`](httpclient). Select the `local`
-environment to run them. If you change `PORT` in `.env`, change `host` in `httpclient/http-client.env.json` too.
+There are also ready-made requests for the JetBrains HTTP client, in [`httpclient/rest/`](httpclient/rest) and
+[`httpclient/graphql/`](httpclient/graphql). Select the `local` environment to run them. If you change `PORT` in `.env`,
+change `host` in `httpclient/http-client.env.json` too.
 
 ### Sample data
 
