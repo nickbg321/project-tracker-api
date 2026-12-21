@@ -10,11 +10,19 @@ import (
 	"github.com/99designs/gqlgen/graphql/handler"
 	"github.com/99designs/gqlgen/graphql/handler/extension"
 	"github.com/99designs/gqlgen/graphql/handler/transport"
+	"github.com/vektah/gqlparser/v2/validator/rules"
 
 	"projects-and-tasks-api/internal/service"
 )
 
-const defaultBatchWait = time.Millisecond
+const (
+	defaultBatchWait = time.Millisecond
+
+	// maxTokens limits the length of a request, in names and symbols. gqlgen
+	// checks a request before costLimit sees it, which takes time that grows with
+	// the square of the length and does not stop at the request timeout.
+	maxTokens = 2000
+)
 
 // Options configures the API.
 type Options struct {
@@ -38,12 +46,25 @@ func NewHandler(svc *service.Service, opts Options) http.Handler {
 	srv.SetErrorPresenter(presentError(opts.Log))
 	srv.SetRecoverFunc(recoverPanic(opts.Log))
 	srv.Use(costLimit{})
+	srv.SetParserTokenLimit(maxTokens)
 	srv.SetDisableSuggestion(!opts.Debug)
 	if opts.Debug {
 		srv.Use(extension.Introspection{})
+	} else {
+		srv.SetValidationRulesFn(rulesWithoutSuggestions)
 	}
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		srv.ServeHTTP(w, r.WithContext(withLoaders(r.Context(), newLoaders(svc, opts.BatchWait))))
 	})
+}
+
+// rulesWithoutSuggestions covers the hints that SetDisableSuggestion leaves in:
+// those for arguments, types, enum values and input fields.
+func rulesWithoutSuggestions() *rules.Rules {
+	r := rules.NewDefaultRules()
+	r.ReplaceRule(rules.KnownArgumentNamesRule.Name, rules.KnownArgumentNamesRuleWithoutSuggestions.RuleFunc)
+	r.ReplaceRule(rules.KnownTypeNamesRule.Name, rules.KnownTypeNamesRuleWithoutSuggestions.RuleFunc)
+	r.ReplaceRule(rules.ValuesOfCorrectTypeRule.Name, rules.ValuesOfCorrectTypeRuleWithoutSuggestions.RuleFunc)
+	return r
 }

@@ -174,9 +174,21 @@ func TestIntrospection(t *testing.T) {
 		if r := run(t, h, `{ __schema { types { name } } }`, nil); (len(r.Errors) == 0) != debug {
 			t.Errorf("debug %v: introspection gave %s, %+v", debug, r.Data, r.Errors)
 		}
-		r := run(t, h, `{ projecx }`, nil)
-		if len(r.Errors) != 1 || strings.Contains(r.Errors[0].Message, "Did you mean") != debug {
-			t.Errorf("debug %v: misspelt field gave %+v", debug, r.Errors)
+		for _, query := range []string{
+			`{ projecx }`,
+			`{ projects(statuss: PENDING) { total } }`,
+			`{ projects(status: PENDIN) { total } }`,
+			`{ projects { itemss { id } } }`,
+			`mutation { createProject(input: {name: "x", descriptio: "y"}) { id } }`,
+		} {
+			r := run(t, h, query, nil)
+			hinted := false
+			for _, e := range r.Errors {
+				hinted = hinted || strings.Contains(e.Message, "Did you mean")
+			}
+			if len(r.Errors) == 0 || hinted != debug {
+				t.Errorf("debug %v: %s gave %+v", debug, query, r.Errors)
+			}
 		}
 	}
 }

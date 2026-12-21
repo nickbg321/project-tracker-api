@@ -76,7 +76,6 @@ func TestRefusesComplexRequests(t *testing.T) {
 		"in a fragment":               {"{ ...p } fragment p on Query { " + nested("100", "100") + " }", nil},
 		"items in a fragment":         {"{ projects(limit: 100) { ...i } } fragment i on ProjectPage { items { tasks(limit: 100) { ...t } } } fragment t on TaskPage { items { " + taskFields + " } }", nil},
 		"in an inline fragment":       {"{ ... on Query { " + nested("100", "100") + " } }", nil},
-		"many mutations":              {manyDeletes(1000), nil},
 		"deep nesting":                {deepNesting(30), nil},
 	} {
 		e := expectError(t, run(t, h, tt.query, tt.variables), "query_too_complex")
@@ -91,6 +90,26 @@ func TestRepeatedFragments(t *testing.T) {
 	expectError(t, run(t, newHandler(fakeStore{}, io.Discard), repeatedFragments(40), nil), "query_too_complex")
 	if took := time.Since(start); took > time.Second {
 		t.Errorf("took %s", took)
+	}
+}
+
+// Checking a request takes time that grows with the square of its length, so
+// long ones must be refused before that.
+func TestRefusesLongRequests(t *testing.T) {
+	calls := &atomic.Int64{}
+	h := newHandler(fakeStore{calls: calls}, io.Discard)
+	for name, query := range map[string]string{
+		"many mutations":  manyDeletes(1000),
+		"repeated fields": "{ " + strings.Repeat("projects { limit } ", 5000) + "}",
+	} {
+		start := time.Now()
+		r := run(t, h, query, nil)
+		if len(r.Errors) != 1 || calls.Load() != 0 {
+			t.Errorf("%s: %d store calls, %+v", name, calls.Load(), r.Errors)
+		}
+		if took := time.Since(start); took > 500*time.Millisecond {
+			t.Errorf("%s: took %s", name, took)
+		}
 	}
 }
 

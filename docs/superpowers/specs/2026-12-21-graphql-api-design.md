@@ -96,6 +96,8 @@ enum TaskStatus    { OPEN IN_PROGRESS DONE }
 times what is selected in each item, and a field that queries the database costs 10 extra. So 100 projects with 10 tasks
 each is accepted, and 100 projects with 100 full tasks each is refused before any SQL runs.
 
+Requests are also limited to 2,000 tokens, because validation takes time that grows with the square of their length.
+
 ## Errors
 
 Errors carry `extensions.code` with the same codes as REST (`bad_request`, `not_found`, `project_name_taken`,

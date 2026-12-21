@@ -102,6 +102,7 @@ cannot read the schema from the API.
   allowed. The HTTP status is usually 200 even then.
 - A request may cost up to 10,000, or it fails with `query_too_complex`. A field costs 1, one that queries the database
   costs 10 more, and the fields of a list's items count `limit` times. The costs are in `internal/graphql/cost.go`.
+- A request may have up to 2,000 tokens (names and symbols), which is far more than a query written by hand.
 
 ## Debugging
 
