@@ -1,4 +1,4 @@
-package server
+package router
 
 import (
 	"context"
@@ -17,7 +17,7 @@ func TestRoutes(t *testing.T) {
 	ping := func(context.Context) error { return nil }
 	for _, debug := range []bool{true, false} {
 		cfg := config.Config{RequestTimeout: time.Minute, Debug: debug}
-		h := NewRouter(service.New(nil), ping, cfg, slog.New(slog.DiscardHandler))
+		h := New(service.New(nil), ping, cfg, slog.New(slog.DiscardHandler))
 		// Without debug, /graphql exists but only takes POST.
 		docs, playground := 404, 405
 		if debug {
@@ -68,7 +68,7 @@ func TestRoutes(t *testing.T) {
 
 func TestHealthWithoutDatabase(t *testing.T) {
 	ping := func(context.Context) error { return errors.New("dial tcp 10.0.0.5:5432") }
-	h := NewRouter(service.New(nil), ping, config.Config{RequestTimeout: time.Minute}, slog.New(slog.DiscardHandler))
+	h := New(service.New(nil), ping, config.Config{RequestTimeout: time.Minute}, slog.New(slog.DiscardHandler))
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, httptest.NewRequest("GET", "/health", nil))
 	want := `{"message":"Service Unavailable"}`

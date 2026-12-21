@@ -1,4 +1,5 @@
-package server
+// Package router routes requests to the REST and GraphQL APIs, their docs and the health check.
+package router
 
 import (
 	"context"
@@ -20,9 +21,9 @@ const (
 	maxBodyBytes = 1 << 20
 )
 
-// NewRouter returns the REST and GraphQL APIs and the health check. Request logging and
+// New returns the REST and GraphQL APIs and the health check. Request logging and
 // the time limit apply to all of them. ping reports whether the database is reachable.
-func NewRouter(svc *service.Service, ping func(context.Context) error, cfg config.Config, log *slog.Logger) http.Handler {
+func New(svc *service.Service, ping func(context.Context) error, cfg config.Config, log *slog.Logger) http.Handler {
 	e := echo.New()
 	e.Logger = log
 	e.Use(logRequests(log), middleware.Recover(), middleware.ContextTimeout(cfg.RequestTimeout))

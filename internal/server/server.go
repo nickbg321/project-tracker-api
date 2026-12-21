@@ -1,5 +1,4 @@
-// Package server runs the HTTP server, which serves the REST and GraphQL APIs and the
-// health check.
+// Package server starts and stops the HTTP server.
 package server
 
 import (
@@ -14,6 +13,7 @@ import (
 	"github.com/labstack/echo/v5"
 
 	"projects-and-tasks-api/internal/config"
+	"projects-and-tasks-api/internal/router"
 	"projects-and-tasks-api/internal/service"
 )
 
@@ -32,7 +32,7 @@ func Run(ctx context.Context, cfg config.Config, grace time.Duration, log *slog.
 		return pool.Ping(ctx)
 	}
 
-	handler := NewRouter(service.New(service.NewStore(pool)), ping, cfg, log)
+	handler := router.New(service.New(service.NewStore(pool)), ping, cfg, log)
 
 	// Closing the pool waits for the queries that are still running, so requests
 	// must be cancelled first. Deferred calls run last to first.

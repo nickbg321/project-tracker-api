@@ -132,7 +132,8 @@ under Delve.
 ## Structure
 
 ```
-internal/server    startup and shutdown, router, middleware, health check
+internal/server    startup and shutdown
+internal/router    routes, middleware, API docs, health check
 internal/rest      HTTP: routes, JSON, status codes
 internal/graphql   GraphQL: resolvers, batching, limits
 internal/service   rules: validation, defaults, what counts as not found

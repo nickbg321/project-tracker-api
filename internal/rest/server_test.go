@@ -22,7 +22,7 @@ import (
 	"projects-and-tasks-api/internal/config"
 	"projects-and-tasks-api/internal/db"
 	"projects-and-tasks-api/internal/rest/api"
-	"projects-and-tasks-api/internal/server"
+	"projects-and-tasks-api/internal/router"
 	"projects-and-tasks-api/internal/service"
 )
 
@@ -60,7 +60,7 @@ func newHandler(store service.Store) http.Handler {
 func newLoggingHandler(store service.Store, logs io.Writer) http.Handler {
 	ping := func(context.Context) error { return nil }
 	cfg := config.Config{RequestTimeout: time.Minute}
-	return server.NewRouter(service.New(store), ping, cfg, slog.New(slog.NewTextHandler(logs, nil)))
+	return router.New(service.New(store), ping, cfg, slog.New(slog.NewTextHandler(logs, nil)))
 }
 
 func do(t *testing.T, h http.Handler, method, path, body string) *httptest.ResponseRecorder {
