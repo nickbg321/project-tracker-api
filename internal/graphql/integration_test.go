@@ -17,9 +17,9 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"projects-and-tasks-api/internal/db"
-	"projects-and-tasks-api/internal/dbtest"
 	"projects-and-tasks-api/internal/graphql"
 	"projects-and-tasks-api/internal/service"
+	"projects-and-tasks-api/test/dbtest"
 )
 
 // queryCounter counts the SQL statements that reach the database.
