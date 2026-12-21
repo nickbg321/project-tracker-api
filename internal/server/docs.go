@@ -27,6 +27,7 @@ func addRESTDocs(e *echo.Echo) {
 		SwaggerJSON:      contractPath,
 		BasePath:         assetsPath,
 		InternalBasePath: "/",
+		SettingsUI:       map[string]string{"defaultModelsExpandDepth": "1"}, // swgui hides the models by default
 	})
 	e.GET(rest.BasePath, echo.WrapHandler(http.StripPrefix(rest.BasePath, ui)))
 	e.GET(assetsPath+"/*", echo.WrapHandler(http.StripPrefix(assetsPath, ui)))
