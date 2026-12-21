@@ -24,11 +24,11 @@ import (
 func TestProjectStatus(t *testing.T) {
 	h := newAPI(t)
 	p := createProject(t, h, "P")
-	path := "/projects/" + p.Id.String()
+	path := "/api/projects/" + p.Id.String()
 	expect := func(step string, want api.ProjectStatus) {
 		t.Helper()
 		got := decode[api.Project](t, do(t, h, "GET", path, ""), 200)
-		list := decode[api.ProjectList](t, do(t, h, "GET", "/projects", ""), 200)
+		list := decode[api.ProjectList](t, do(t, h, "GET", "/api/projects", ""), 200)
 		if got.Status != want || list.Items[0].Status != want || !got.UpdatedAt.Equal(p.UpdatedAt) {
 			t.Errorf("%s: got %+v, listed %s, want %s", step, got, list.Items[0].Status, want)
 		}
@@ -84,7 +84,7 @@ func TestProjectStatusWithSimultaneousChanges(t *testing.T) {
 		for _, rec := range answers {
 			decode[api.Task](t, rec, 200)
 		}
-		if got := decode[api.Project](t, do(t, h, "GET", "/projects/"+p.Id.String(), ""), 200); got.Status != api.Completed {
+		if got := decode[api.Project](t, do(t, h, "GET", "/api/projects/"+p.Id.String(), ""), 200); got.Status != api.Completed {
 			t.Fatalf("round %d: status = %s, want completed", round, got.Status)
 		}
 	}
@@ -104,7 +104,7 @@ func (brokenStatusQuerier) SetProjectStatus(context.Context, db.SetProjectStatus
 }
 
 func TestFailedStatusUpdateKeepsTaskUnchanged(t *testing.T) {
-	h := newHandler(brokenStatusStore{newStore(t)}, nil)
+	h := newHandler(brokenStatusStore{newStore(t)})
 	task := createTask(t, h, createProject(t, h, "P"), `{"description":"t"}`)
 	decode[api.Error](t, do(t, h, "PATCH", taskPath(task), `{"status":"done"}`), 500)
 	if got := decode[api.Task](t, do(t, h, "GET", taskPath(task), ""), 200); got.Status != api.Open {
@@ -131,7 +131,7 @@ func TestProjectStatusFilter(t *testing.T) {
 		{"?status=pending&q=shop", []string{}, 0},
 		{"?status=completed&limit=1&offset=1", []string{"Web done"}, 2},
 	} {
-		list := decode[api.ProjectList](t, do(t, h, "GET", "/projects"+tt.query, ""), 200)
+		list := decode[api.ProjectList](t, do(t, h, "GET", "/api/projects"+tt.query, ""), 200)
 		got := []string{}
 		for _, item := range list.Items {
 			got = append(got, item.Name)

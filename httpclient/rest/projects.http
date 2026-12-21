@@ -3,7 +3,7 @@
 @projectId = 24c71d51-96d4-f580-7c0a-a84b7553601f
 
 ### Create a project (names are unique: change it to run this again, or you get a 409)
-POST {{host}}/projects
+POST {{host}}/api/projects
 Content-Type: application/json
 
 {
@@ -12,19 +12,19 @@ Content-Type: application/json
 }
 
 ### List projects
-GET {{host}}/projects?limit=20&offset=0
+GET {{host}}/api/projects?limit=20&offset=0
 
 ### Search projects by name or description
-GET {{host}}/projects?q=relaunch
+GET {{host}}/api/projects?q=relaunch
 
 ### List completed projects
-GET {{host}}/projects?status=completed
+GET {{host}}/api/projects?status=completed
 
 ### Get the project
-GET {{host}}/projects/{{projectId}}
+GET {{host}}/api/projects/{{projectId}}
 
 ### Update the project (fields you leave out keep their value)
-PATCH {{host}}/projects/{{projectId}}
+PATCH {{host}}/api/projects/{{projectId}}
 Content-Type: application/json
 
 {
@@ -32,7 +32,7 @@ Content-Type: application/json
 }
 
 ### Validation error: blank name (422)
-POST {{host}}/projects
+POST {{host}}/api/projects
 Content-Type: application/json
 
 {
@@ -40,4 +40,4 @@ Content-Type: application/json
 }
 
 ### Delete the project and all of its tasks
-DELETE {{host}}/projects/{{projectId}}
+DELETE {{host}}/api/projects/{{projectId}}

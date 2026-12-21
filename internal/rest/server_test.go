@@ -51,9 +51,8 @@ func (fakeStore) GetTask(context.Context, uuid.UUID) (db.GetTaskRow, error) {
 	return db.GetTaskRow{}, pgx.ErrNoRows
 }
 
-func newHandler(store service.Store, pingErr error) http.Handler {
-	ping := func(context.Context) error { return pingErr }
-	return rest.New(service.New(store), ping, time.Minute, slog.New(slog.NewTextHandler(io.Discard, nil)))
+func newHandler(store service.Store) http.Handler {
+	return rest.New(service.New(store), time.Minute, slog.New(slog.NewTextHandler(io.Discard, nil)))
 }
 
 func do(t *testing.T, h http.Handler, method, path, body string) *httptest.ResponseRecorder {
@@ -80,41 +79,41 @@ func decode[T any](t *testing.T, rec *httptest.ResponseRecorder, wantStatus int)
 }
 
 func TestCreateProject(t *testing.T) {
-	h := newHandler(fakeStore{}, nil)
-	p := decode[api.Project](t, do(t, h, "POST", "/projects", `{"name":"Site","description":"New site"}`), 201)
+	h := newHandler(fakeStore{})
+	p := decode[api.Project](t, do(t, h, "POST", "/api/projects", `{"name":"Site","description":"New site"}`), 201)
 	if p.Name != "Site" || p.Description != "New site" {
 		t.Errorf("got %+v", p)
 	}
 }
 
 func TestValidation(t *testing.T) {
-	tasks := "/projects/" + projectID + "/tasks"
+	tasks := "/api/projects/" + projectID + "/tasks"
 	tests := map[string]struct{ method, path, body, field string }{
-		"missing name":        {"POST", "/projects", `{}`, "name"},
-		"empty name":          {"POST", "/projects", `{"name":""}`, "name"},
-		"blank name":          {"POST", "/projects", `{"name":"   "}`, "name"},
-		"long name":           {"POST", "/projects", `{"name":"` + strings.Repeat("a", 201) + `"}`, "name"},
-		"nul in name":         {"POST", "/projects", `{"name":"a\u0000b"}`, "name"},
-		"nul in description":  {"POST", "/projects", `{"name":"a","description":"\u0000"}`, "description"},
-		"long description":    {"POST", "/projects", `{"name":"a","description":"` + strings.Repeat("a", 5001) + `"}`, "description"},
-		"patch empty name":    {"PATCH", "/projects/" + projectID, `{"name":""}`, "name"},
-		"patch blank task":    {"PATCH", "/projects/" + projectID + "/tasks/" + taskID, `{"description":" "}`, "description"},
-		"patch empty status":  {"PATCH", "/projects/" + projectID + "/tasks/" + taskID, `{"status":""}`, "status"},
+		"missing name":        {"POST", "/api/projects", `{}`, "name"},
+		"empty name":          {"POST", "/api/projects", `{"name":""}`, "name"},
+		"blank name":          {"POST", "/api/projects", `{"name":"   "}`, "name"},
+		"long name":           {"POST", "/api/projects", `{"name":"` + strings.Repeat("a", 201) + `"}`, "name"},
+		"nul in name":         {"POST", "/api/projects", `{"name":"a\u0000b"}`, "name"},
+		"nul in description":  {"POST", "/api/projects", `{"name":"a","description":"\u0000"}`, "description"},
+		"long description":    {"POST", "/api/projects", `{"name":"a","description":"` + strings.Repeat("a", 5001) + `"}`, "description"},
+		"patch empty name":    {"PATCH", "/api/projects/" + projectID, `{"name":""}`, "name"},
+		"patch blank task":    {"PATCH", "/api/projects/" + projectID + "/tasks/" + taskID, `{"description":" "}`, "description"},
+		"patch empty status":  {"PATCH", "/api/projects/" + projectID + "/tasks/" + taskID, `{"status":""}`, "status"},
 		"empty task":          {"POST", tasks, `{"description":""}`, "description"},
 		"blank task":          {"POST", tasks, `{"description":" \n"}`, "description"},
 		"nul in task":         {"POST", tasks, `{"description":"a\u0000"}`, "description"},
 		"unknown status":      {"POST", tasks, `{"description":"a","status":"overdue"}`, "status"},
 		"empty status":        {"POST", tasks, `{"description":"a","status":""}`, "status"},
 		"unknown status list": {"GET", tasks + "?status=late", "", "status"},
-		"project status":      {"GET", "/projects?status=done", "", "status"},
-		"limit too small":     {"GET", "/projects?limit=0", "", "limit"},
-		"limit too large":     {"GET", "/projects?limit=101", "", "limit"},
-		"negative offset":     {"GET", "/projects?offset=-1", "", "offset"},
-		"long search":         {"GET", "/projects?q=" + strings.Repeat("a", 201), "", "q"},
-		"nul in search":       {"GET", "/projects?q=a%00b", "", "q"},
+		"project status":      {"GET", "/api/projects?status=done", "", "status"},
+		"limit too small":     {"GET", "/api/projects?limit=0", "", "limit"},
+		"limit too large":     {"GET", "/api/projects?limit=101", "", "limit"},
+		"negative offset":     {"GET", "/api/projects?offset=-1", "", "offset"},
+		"long search":         {"GET", "/api/projects?q=" + strings.Repeat("a", 201), "", "q"},
+		"nul in search":       {"GET", "/api/projects?q=a%00b", "", "q"},
 		"long task search":    {"GET", tasks + "?q=" + strings.Repeat("a", 201), "", "q"},
 	}
-	h := newHandler(fakeStore{}, nil)
+	h := newHandler(fakeStore{})
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			e := decode[api.Error](t, do(t, h, tt.method, tt.path, tt.body), 422)
@@ -130,23 +129,23 @@ func TestValidation(t *testing.T) {
 
 func TestNameLengthCountsCharacters(t *testing.T) {
 	body := `{"name":"` + strings.Repeat("ж", 200) + `"}`
-	decode[api.Project](t, do(t, newHandler(fakeStore{}, nil), "POST", "/projects", body), 201)
+	decode[api.Project](t, do(t, newHandler(fakeStore{}), "POST", "/api/projects", body), 201)
 }
 
 func TestMalformed(t *testing.T) {
-	tasks := "/projects/" + projectID + "/tasks"
+	tasks := "/api/projects/" + projectID + "/tasks"
 	tests := map[string]struct{ method, path, body string }{
-		"broken json":     {"POST", "/projects", `{"name":`},
-		"empty body":      {"POST", "/projects", ""},
-		"wrong type":      {"POST", "/projects", `{"name":5}`},
-		"trailing data":   {"POST", "/projects", `{"name":"a"}{}`},
-		"unknown field":   {"PATCH", "/projects/" + projectID + "/tasks/" + taskID, `{"due_date":"2027-02-15"}`},
+		"broken json":     {"POST", "/api/projects", `{"name":`},
+		"empty body":      {"POST", "/api/projects", ""},
+		"wrong type":      {"POST", "/api/projects", `{"name":5}`},
+		"trailing data":   {"POST", "/api/projects", `{"name":"a"}{}`},
+		"unknown field":   {"PATCH", "/api/projects/" + projectID + "/tasks/" + taskID, `{"due_date":"2027-02-15"}`},
 		"impossible date": {"POST", tasks, `{"description":"a","dueDate":"2026-02-30"}`},
-		"bad project id":  {"GET", "/projects/nope", ""},
-		"bad limit":       {"GET", "/projects?limit=lots", ""},
-		"huge offset":     {"GET", "/projects?offset=99999999999", ""},
+		"bad project id":  {"GET", "/api/projects/nope", ""},
+		"bad limit":       {"GET", "/api/projects?limit=lots", ""},
+		"huge offset":     {"GET", "/api/projects?offset=99999999999", ""},
 	}
-	h := newHandler(fakeStore{}, nil)
+	h := newHandler(fakeStore{})
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			e := decode[api.Error](t, do(t, h, tt.method, tt.path, tt.body), 400)
@@ -158,9 +157,9 @@ func TestMalformed(t *testing.T) {
 }
 
 func TestRejectsNonJSONAndOversizedBodies(t *testing.T) {
-	h := newHandler(fakeStore{}, nil)
+	h := newHandler(fakeStore{})
 
-	req := httptest.NewRequest("POST", "/projects", strings.NewReader("name=a"))
+	req := httptest.NewRequest("POST", "/api/projects", strings.NewReader("name=a"))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
@@ -169,20 +168,21 @@ func TestRejectsNonJSONAndOversizedBodies(t *testing.T) {
 	}
 
 	big := `{"name":"` + strings.Repeat("a", 2<<20) + `"}`
-	if e := decode[api.Error](t, do(t, h, "POST", "/projects", big), 413); e.Code != "payload_too_large" {
+	if e := decode[api.Error](t, do(t, h, "POST", "/api/projects", big), 413); e.Code != "payload_too_large" {
 		t.Errorf("got %+v", e)
 	}
 }
 
 func TestNotFound(t *testing.T) {
-	h := newHandler(fakeStore{getProjectErr: pgx.ErrNoRows}, nil)
+	h := newHandler(fakeStore{getProjectErr: pgx.ErrNoRows})
 	for _, r := range []struct{ method, path string }{
-		{"GET", "/projects/" + projectID},
-		{"GET", "/projects/" + projectID + "/tasks"},
-		{"GET", "/projects/" + projectID + "/tasks/" + taskID},
-		{"DELETE", "/projects/" + projectID + "/tasks/" + taskID},
-		{"GET", "/tasks/" + taskID}, // tasks are only reachable through their project
-		{"GET", "/nowhere"},
+		{"GET", "/api/projects/" + projectID},
+		{"GET", "/api/projects/" + projectID + "/tasks"},
+		{"GET", "/api/projects/" + projectID + "/tasks/" + taskID},
+		{"DELETE", "/api/projects/" + projectID + "/tasks/" + taskID},
+		{"GET", "/api/tasks/" + taskID}, // tasks are only reachable through their project
+		{"GET", "/api/nowhere"},
+		{"GET", "/projects"}, // only served under /api
 	} {
 		if e := decode[api.Error](t, do(t, h, r.method, r.path, ""), 404); e.Code != "not_found" {
 			t.Errorf("%s %s: got %+v", r.method, r.path, e)
@@ -191,8 +191,8 @@ func TestNotFound(t *testing.T) {
 }
 
 func TestInternalErrorIsHidden(t *testing.T) {
-	h := newHandler(fakeStore{getProjectErr: errors.New("secret")}, nil)
-	rec := do(t, h, "GET", "/projects/"+projectID, "")
+	h := newHandler(fakeStore{getProjectErr: errors.New("secret")})
+	rec := do(t, h, "GET", "/api/projects/"+projectID, "")
 	if e := decode[api.Error](t, rec, 500); e.Code != "internal_error" {
 		t.Errorf("got %+v", e)
 	}
@@ -201,21 +201,13 @@ func TestInternalErrorIsHidden(t *testing.T) {
 	}
 }
 
-func TestHealth(t *testing.T) {
-	decode[api.Health](t, do(t, newHandler(fakeStore{}, nil), "GET", "/health", ""), 200)
-	rec := do(t, newHandler(fakeStore{}, errors.New("down")), "GET", "/health", "")
-	if e := decode[api.Error](t, rec, 503); e.Code != "unavailable" {
-		t.Errorf("got %+v", e)
-	}
-}
-
 func TestRequestLogLevels(t *testing.T) {
 	for path, want := range map[string]string{
-		"/projects/nope":         "level=INFO msg=request method=GET uri=/projects/nope status=400",
-		"/projects/" + projectID: "level=ERROR msg=request method=GET uri=/projects/" + projectID + " status=500",
+		"/api/projects/nope":         "level=INFO msg=request method=GET uri=/api/projects/nope status=400",
+		"/api/projects/" + projectID: "level=ERROR msg=request method=GET uri=/api/projects/" + projectID + " status=500",
 	} {
 		var logs bytes.Buffer
-		h := rest.New(service.New(fakeStore{getProjectErr: errors.New("boom")}), nil, time.Minute, slog.New(slog.NewTextHandler(&logs, nil)))
+		h := rest.New(service.New(fakeStore{getProjectErr: errors.New("boom")}), time.Minute, slog.New(slog.NewTextHandler(&logs, nil)))
 		do(t, h, "GET", path, "")
 		if !strings.Contains(logs.String(), want) {
 			t.Errorf("logs = %s, want %s", &logs, want)
@@ -234,7 +226,7 @@ func (stalledStore) GetProject(ctx context.Context, _ uuid.UUID) (db.Project, er
 }
 
 func TestStalledDatabaseTimesOut(t *testing.T) {
-	rec := do(t, newHandler(stalledStore{}, nil), "GET", "/projects/"+projectID, "")
+	rec := do(t, newHandler(stalledStore{}), "GET", "/api/projects/"+projectID, "")
 	if e := decode[api.Error](t, rec, 503); e.Code != "unavailable" {
 		t.Errorf("got %+v", e)
 	}
@@ -247,7 +239,7 @@ func TestUnreachableDatabaseIsUnavailable(t *testing.T) {
 		"shutting down":  &pgconn.PgError{Code: "57P01"},
 		"connection cut": fmt.Errorf("query: %w", io.ErrUnexpectedEOF),
 	} {
-		rec := do(t, newHandler(fakeStore{getProjectErr: err}, nil), "GET", "/projects/"+projectID, "")
+		rec := do(t, newHandler(fakeStore{getProjectErr: err}), "GET", "/api/projects/"+projectID, "")
 		if e := decode[api.Error](t, rec, 503); e.Code != "unavailable" || e.Message != "Service Unavailable" {
 			t.Errorf("%s: got %+v", name, e)
 		}
@@ -260,10 +252,10 @@ type slowBody struct{}
 func (slowBody) Read([]byte) (int, error) { return 0, os.ErrDeadlineExceeded }
 
 func TestSlowBodyTimesOut(t *testing.T) {
-	req := httptest.NewRequest("POST", "/projects", io.MultiReader(strings.NewReader(`{"name":`), slowBody{}))
+	req := httptest.NewRequest("POST", "/api/projects", io.MultiReader(strings.NewReader(`{"name":`), slowBody{}))
 	req.Header.Set("Content-Type", "application/json")
 	rec := httptest.NewRecorder()
-	newHandler(fakeStore{}, nil).ServeHTTP(rec, req)
+	newHandler(fakeStore{}).ServeHTTP(rec, req)
 	if e := decode[api.Error](t, rec, 408); e.Code != "request_timeout" || e.Message != "request body took too long to arrive" {
 		t.Errorf("got %+v", e)
 	}
@@ -273,40 +265,39 @@ func TestSlowBodyTimesOut(t *testing.T) {
 // library errors or details of the infrastructure.
 func TestErrorMessagesHideInternals(t *testing.T) {
 	const badJSON = "request body is not valid JSON"
-	tasks := "/projects/" + projectID + "/tasks"
+	tasks := "/api/projects/" + projectID + "/tasks"
 	tests := map[string]struct{ method, path, body, want string }{
-		"wrong type":        {"POST", "/projects", `{"name":5}`, `field "name" has the wrong type`},
-		"not an object":     {"POST", "/projects", `[]`, "request body must be a JSON object"},
-		"null body":         {"POST", "/projects", `null`, "request body must be a JSON object"},
-		"null patch":        {"PATCH", "/projects/" + projectID, `null`, "request body must be a JSON object"},
-		"number":            {"POST", "/projects", `5`, "request body must be a JSON object"},
-		"unknown field":     {"POST", "/projects", `{"nmae":"a"}`, `unknown field "nmae"`},
-		"wrong case":        {"PATCH", "/projects/" + projectID, `{"NAME":"a"}`, `unknown field "NAME"`},
-		"status on create":  {"POST", "/projects", `{"name":"a","status":"completed"}`, `unknown field "status"`},
-		"status on change":  {"PATCH", "/projects/" + projectID, `{"status":"completed"}`, `unknown field "status"`},
-		"wrong case null":   {"PATCH", "/projects/" + projectID + "/tasks/" + taskID, `{"DueDate":null}`, `unknown field "DueDate"`},
-		"repeated field":    {"POST", "/projects", `{"name":"a","name":"b"}`, `field "name" is repeated`},
-		"truncated":         {"POST", "/projects", `{"name":`, badJSON},
-		"syntax":            {"POST", "/projects", `{name}`, badJSON},
-		"trailing data":     {"POST", "/projects", `{"name":"a"}{}`, badJSON},
-		"trailing garbage":  {"POST", "/projects", `{"name":"a"}x`, badJSON},
-		"empty":             {"POST", "/projects", "", "request body is empty"},
-		"only whitespace":   {"POST", "/projects", "  ", "request body is empty"},
+		"wrong type":        {"POST", "/api/projects", `{"name":5}`, `field "name" has the wrong type`},
+		"not an object":     {"POST", "/api/projects", `[]`, "request body must be a JSON object"},
+		"null body":         {"POST", "/api/projects", `null`, "request body must be a JSON object"},
+		"null patch":        {"PATCH", "/api/projects/" + projectID, `null`, "request body must be a JSON object"},
+		"number":            {"POST", "/api/projects", `5`, "request body must be a JSON object"},
+		"unknown field":     {"POST", "/api/projects", `{"nmae":"a"}`, `unknown field "nmae"`},
+		"wrong case":        {"PATCH", "/api/projects/" + projectID, `{"NAME":"a"}`, `unknown field "NAME"`},
+		"status on create":  {"POST", "/api/projects", `{"name":"a","status":"completed"}`, `unknown field "status"`},
+		"status on change":  {"PATCH", "/api/projects/" + projectID, `{"status":"completed"}`, `unknown field "status"`},
+		"wrong case null":   {"PATCH", "/api/projects/" + projectID + "/tasks/" + taskID, `{"DueDate":null}`, `unknown field "DueDate"`},
+		"repeated field":    {"POST", "/api/projects", `{"name":"a","name":"b"}`, `field "name" is repeated`},
+		"truncated":         {"POST", "/api/projects", `{"name":`, badJSON},
+		"syntax":            {"POST", "/api/projects", `{name}`, badJSON},
+		"trailing data":     {"POST", "/api/projects", `{"name":"a"}{}`, badJSON},
+		"trailing garbage":  {"POST", "/api/projects", `{"name":"a"}x`, badJSON},
+		"empty":             {"POST", "/api/projects", "", "request body is empty"},
+		"only whitespace":   {"POST", "/api/projects", "  ", "request body is empty"},
 		"impossible date":   {"POST", tasks, `{"description":"a","dueDate":"2026-02-30"}`, "dates must be real and written as YYYY-MM-DD"},
 		"date not a string": {"POST", tasks, `{"description":"a","dueDate":5}`, "dates must be real and written as YYYY-MM-DD"},
-		"null name":         {"PATCH", "/projects/" + projectID, `{"name":null}`, `field "name" must not be null`},
-		"null description":  {"PATCH", "/projects/" + projectID, `{"description":null}`, `field "description" must not be null`},
-		"null status":       {"PATCH", "/projects/" + projectID + "/tasks/" + taskID, `{"status":null}`, `field "status" must not be null`},
-		"put is gone":       {"PUT", "/projects/" + projectID + "/tasks/" + taskID, `{"description":"a"}`, "Method Not Allowed"},
-		"bad id":            {"GET", "/projects/nope", "", `parameter "projectId" is not valid`},
+		"null name":         {"PATCH", "/api/projects/" + projectID, `{"name":null}`, `field "name" must not be null`},
+		"null description":  {"PATCH", "/api/projects/" + projectID, `{"description":null}`, `field "description" must not be null`},
+		"null status":       {"PATCH", "/api/projects/" + projectID + "/tasks/" + taskID, `{"status":null}`, `field "status" must not be null`},
+		"put is gone":       {"PUT", "/api/projects/" + projectID + "/tasks/" + taskID, `{"description":"a"}`, "Method Not Allowed"},
+		"bad id":            {"GET", "/api/projects/nope", "", `parameter "projectId" is not valid`},
 		"bad task id":       {"GET", tasks + "/nope", "", `parameter "taskId" is not valid`},
-		"bad limit":         {"GET", "/projects?limit=lots", "", `parameter "limit" is not valid`},
+		"bad limit":         {"GET", "/api/projects?limit=lots", "", `parameter "limit" is not valid`},
 		"bad overdue":       {"GET", tasks + "?overdue=maybe", "", `parameter "overdue" is not valid`},
-		"unknown route":     {"GET", "/nowhere", "", "Not Found"},
-		"wrong method":      {"PATCH", "/projects", "", "Method Not Allowed"},
-		"health":            {"GET", "/health", "", "Service Unavailable"},
+		"unknown route":     {"GET", "/api/nowhere", "", "Not Found"},
+		"wrong method":      {"PATCH", "/api/projects", "", "Method Not Allowed"},
 	}
-	h := newHandler(fakeStore{}, errors.New("dial tcp 10.0.0.5:5432"))
+	h := newHandler(fakeStore{})
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			var e api.Error

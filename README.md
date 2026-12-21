@@ -21,13 +21,13 @@ ignores it. If a port is taken, change `PORT` or `POSTGRES_PORT` there and run `
 than the GraphQL API, add `DEBUG=true` to it to get the playground.
 
 ```sh
-curl localhost:8080/projects -H 'Content-Type: application/json' \
+curl localhost:8080/api/projects -H 'Content-Type: application/json' \
   -d '{"name": "Website relaunch", "description": "New marketing site"}'
 
-curl localhost:8080/projects/$PROJECT_ID/tasks -H 'Content-Type: application/json' \
+curl localhost:8080/api/projects/$PROJECT_ID/tasks -H 'Content-Type: application/json' \
   -d '{"description": "Write copy", "dueDate": "2027-01-31"}'
 
-curl "localhost:8080/projects/$PROJECT_ID/tasks?overdue=true"
+curl "localhost:8080/api/projects/$PROJECT_ID/tasks?overdue=true"
 ```
 
 There are also ready-made requests for the JetBrains HTTP client, in [`httpclient/rest/`](httpclient/rest) and
@@ -52,11 +52,10 @@ The full contract is [`api/openapi.yaml`](api/openapi.yaml).
 
 | Path | Methods |
 |---|---|
-| `/projects` | `GET` (search: `q`; filter: `status`), `POST` |
-| `/projects/{projectId}` | `GET`, `PATCH`, `DELETE` (also deletes its tasks) |
-| `/projects/{projectId}/tasks` | `GET` (search: `q`; filters: `status`, `overdue`), `POST` |
-| `/projects/{projectId}/tasks/{taskId}` | `GET`, `PATCH`, `DELETE` |
-| `/health` | `GET`: 200, or 503 when the database is unreachable |
+| `/api/projects` | `GET` (search: `q`; filter: `status`), `POST` |
+| `/api/projects/{projectId}` | `GET`, `PATCH`, `DELETE` (also deletes its tasks) |
+| `/api/projects/{projectId}/tasks` | `GET` (search: `q`; filters: `status`, `overdue`), `POST` |
+| `/api/projects/{projectId}/tasks/{taskId}` | `GET`, `PATCH`, `DELETE` |
 
 - A project's `status` is `completed` when it has tasks and all of them are done, otherwise `pending`. The API updates
   it whenever tasks change. Changing tasks with SQL by hand does not.
@@ -69,6 +68,11 @@ The full contract is [`api/openapi.yaml`](api/openapi.yaml).
 - `q` finds text anywhere in a project's name or description, or in a task's description, ignoring case. The text is
   matched as one phrase, so `web launch` does not find "Website relaunch".
 - Lists take `limit` (1-100, default 20) and `offset`.
+
+## Health check
+
+`GET /health` returns 200, or 503 when the database is unreachable. It is not part of the REST API, so it has no `/api`
+prefix and is not in the contract.
 
 ## GraphQL API
 

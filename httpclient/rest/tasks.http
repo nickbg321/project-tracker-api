@@ -4,7 +4,7 @@
 @taskId = 00000000-0000-0000-0000-000000000000
 
 ### Create a task (due in the past, so it is overdue)
-POST {{host}}/projects/{{projectId}}/tasks
+POST {{host}}/api/projects/{{projectId}}/tasks
 Content-Type: application/json
 
 {
@@ -14,7 +14,7 @@ Content-Type: application/json
 }
 
 ### Create a task with only a description (status defaults to open)
-POST {{host}}/projects/{{projectId}}/tasks
+POST {{host}}/api/projects/{{projectId}}/tasks
 Content-Type: application/json
 
 {
@@ -22,22 +22,22 @@ Content-Type: application/json
 }
 
 ### List the project's tasks
-GET {{host}}/projects/{{projectId}}/tasks?limit=20&offset=0
+GET {{host}}/api/projects/{{projectId}}/tasks?limit=20&offset=0
 
 ### Search the project's tasks, together with a filter
-GET {{host}}/projects/{{projectId}}/tasks?q=launch&status=open
+GET {{host}}/api/projects/{{projectId}}/tasks?q=launch&status=open
 
 ### List overdue tasks
-GET {{host}}/projects/{{projectId}}/tasks?overdue=true
+GET {{host}}/api/projects/{{projectId}}/tasks?overdue=true
 
 ### List tasks by status: open, in_progress or done
-GET {{host}}/projects/{{projectId}}/tasks?status=open
+GET {{host}}/api/projects/{{projectId}}/tasks?status=open
 
 ### Get the task
-GET {{host}}/projects/{{projectId}}/tasks/{{taskId}}
+GET {{host}}/api/projects/{{projectId}}/tasks/{{taskId}}
 
 ### Update the task (fields you leave out keep their value)
-PATCH {{host}}/projects/{{projectId}}/tasks/{{taskId}}
+PATCH {{host}}/api/projects/{{projectId}}/tasks/{{taskId}}
 Content-Type: application/json
 
 {
@@ -45,7 +45,7 @@ Content-Type: application/json
 }
 
 ### Clear the task's due date
-PATCH {{host}}/projects/{{projectId}}/tasks/{{taskId}}
+PATCH {{host}}/api/projects/{{projectId}}/tasks/{{taskId}}
 Content-Type: application/json
 
 {
@@ -53,7 +53,7 @@ Content-Type: application/json
 }
 
 ### Validation error: unknown status (422)
-POST {{host}}/projects/{{projectId}}/tasks
+POST {{host}}/api/projects/{{projectId}}/tasks
 Content-Type: application/json
 
 {
@@ -62,4 +62,4 @@ Content-Type: application/json
 }
 
 ### Delete the task
-DELETE {{host}}/projects/{{projectId}}/tasks/{{taskId}}
+DELETE {{host}}/api/projects/{{projectId}}/tasks/{{taskId}}

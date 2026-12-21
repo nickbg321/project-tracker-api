@@ -74,12 +74,6 @@ type FieldError struct {
 	Message string `json:"message"`
 }
 
-// Health defines model for Health.
-type Health struct {
-	// Status Example: ok
-	Status string `json:"status"`
-}
-
 // Project defines model for Project.
 type Project struct {
 	CreatedAt   time.Time          `json:"createdAt"`
@@ -265,9 +259,6 @@ type UpdateTaskJSONRequestBody = TaskPatch
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
-	// GetHealth Report whether the service is able to handle requests
-	// (GET /health)
-	GetHealth(ctx *echo.Context) error
 	// ListProjects List projects, newest first
 	// (GET /projects)
 	ListProjects(ctx *echo.Context, params ListProjectsParams) error
@@ -303,15 +294,6 @@ type ServerInterface interface {
 // ServerInterfaceWrapper converts echo contexts to parameters.
 type ServerInterfaceWrapper struct {
 	Handler ServerInterface
-}
-
-// GetHealth converts echo context to params.
-func (w *ServerInterfaceWrapper) GetHealth(ctx *echo.Context) error {
-	var err error
-
-	// Invoke the callback with all the unmarshaled arguments
-	err = w.Handler.GetHealth(ctx)
-	return err
 }
 
 // ListProjects converts echo context to params.
@@ -598,7 +580,6 @@ func RegisterHandlersWithOptions(router EchoRouter, si ServerInterface, options 
 		Handler: si,
 	}
 
-	router.GET(options.BaseURL+"/health", wrapper.GetHealth, options.OperationMiddlewares["getHealth"]...)
 	router.GET(options.BaseURL+"/projects", wrapper.ListProjects, options.OperationMiddlewares["listProjects"]...)
 	router.POST(options.BaseURL+"/projects", wrapper.CreateProject, options.OperationMiddlewares["createProject"]...)
 	router.DELETE(options.BaseURL+"/projects/:projectId", wrapper.DeleteProject, options.OperationMiddlewares["deleteProject"]...)
@@ -629,41 +610,6 @@ type UnavailableJSONResponse Error
 type UnsupportedMediaTypeJSONResponse Error
 
 type ValidationFailedJSONResponse Error
-
-type GetHealthRequestObject struct {
-}
-
-type GetHealthResponseObject interface {
-	VisitGetHealthResponse(w http.ResponseWriter) error
-}
-
-type GetHealth200JSONResponse Health
-
-func (response GetHealth200JSONResponse) VisitGetHealthResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(200)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type GetHealth503JSONResponse struct{ UnavailableJSONResponse }
-
-func (response GetHealth503JSONResponse) VisitGetHealthResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := runtime.JSONMarshalWrite(&buf, response.UnavailableJSONResponse); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(503)
-	_, err := buf.WriteTo(w)
-	return err
-}
 
 type ListProjectsRequestObject struct {
 	Params ListProjectsParams
@@ -1702,9 +1648,6 @@ func (response UpdateTask503JSONResponse) VisitUpdateTaskResponse(w http.Respons
 
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
-	// GetHealth Report whether the service is able to handle requests
-	// (GET /health)
-	GetHealth(ctx context.Context, request GetHealthRequestObject) (GetHealthResponseObject, error)
 	// ListProjects List projects, newest first
 	// (GET /projects)
 	ListProjects(ctx context.Context, request ListProjectsRequestObject) (ListProjectsResponseObject, error)
@@ -1750,29 +1693,6 @@ func NewStrictHandler(ssi StrictServerInterface, middlewares []StrictMiddlewareF
 type strictHandler struct {
 	ssi         StrictServerInterface
 	middlewares []StrictMiddlewareFunc
-}
-
-// GetHealth operation middleware
-func (sh *strictHandler) GetHealth(ctx *echo.Context) error {
-	var request GetHealthRequestObject
-
-	handler := func(ctx *echo.Context, request any) (any, error) {
-		return sh.ssi.GetHealth(ctx.Request().Context(), request.(GetHealthRequestObject))
-	}
-	for _, middleware := range sh.middlewares {
-		handler = middleware(handler, "GetHealth")
-	}
-
-	response, err := handler(ctx, request)
-
-	if err != nil {
-		return err
-	} else if validResponse, ok := response.(GetHealthResponseObject); ok {
-		return validResponse.VisitGetHealthResponse(ctx.Response())
-	} else if response != nil {
-		return fmt.Errorf("unexpected response type: %T", response)
-	}
-	return nil
 }
 
 // ListProjects operation middleware

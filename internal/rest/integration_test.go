@@ -24,21 +24,21 @@ func newStore(t *testing.T) service.Store { return dbtest.NewStore(t, nil) }
 // newAPI returns the API on its own freshly migrated database.
 func newAPI(t *testing.T) http.Handler {
 	t.Helper()
-	return newHandler(newStore(t), nil)
+	return newHandler(newStore(t))
 }
 
 func createProject(t *testing.T, h http.Handler, name string) api.Project {
 	t.Helper()
-	return decode[api.Project](t, do(t, h, "POST", "/projects", fmt.Sprintf(`{"name":%q}`, name)), 201)
+	return decode[api.Project](t, do(t, h, "POST", "/api/projects", fmt.Sprintf(`{"name":%q}`, name)), 201)
 }
 
 func createTask(t *testing.T, h http.Handler, p api.Project, body string) api.Task {
 	t.Helper()
-	return decode[api.Task](t, do(t, h, "POST", "/projects/"+p.Id.String()+"/tasks", body), 201)
+	return decode[api.Task](t, do(t, h, "POST", "/api/projects/"+p.Id.String()+"/tasks", body), 201)
 }
 
 func taskPath(task api.Task) string {
-	return "/projects/" + task.ProjectId.String() + "/tasks/" + task.Id.String()
+	return "/api/projects/" + task.ProjectId.String() + "/tasks/" + task.Id.String()
 }
 
 func day(offset int) string {
@@ -48,7 +48,7 @@ func day(offset int) string {
 func TestProjectLifecycle(t *testing.T) {
 	h := newAPI(t)
 	p := createProject(t, h, "First")
-	path := "/projects/" + p.Id.String()
+	path := "/api/projects/" + p.Id.String()
 
 	if got := decode[api.Project](t, do(t, h, "GET", path, ""), 200); got.Name != "First" || got.Description != "" {
 		t.Errorf("got %+v", got)
@@ -57,7 +57,7 @@ func TestProjectLifecycle(t *testing.T) {
 	if got.Name != "Second" || got.Description != "d" || !got.UpdatedAt.After(p.UpdatedAt) || !got.CreatedAt.Equal(p.CreatedAt) {
 		t.Errorf("after update: %+v, before: %+v", got, p)
 	}
-	if list := decode[api.ProjectList](t, do(t, h, "GET", "/projects", ""), 200); len(list.Items) != 1 || list.Items[0].Name != "Second" {
+	if list := decode[api.ProjectList](t, do(t, h, "GET", "/api/projects", ""), 200); len(list.Items) != 1 || list.Items[0].Name != "Second" {
 		t.Errorf("list = %+v", list)
 	}
 	if rec := do(t, h, "DELETE", path, ""); rec.Code != 204 {
@@ -91,7 +91,7 @@ func TestDeleteProjectDeletesTasks(t *testing.T) {
 	h := newAPI(t)
 	p := createProject(t, h, "P")
 	task := createTask(t, h, p, `{"description":"t"}`)
-	if rec := do(t, h, "DELETE", "/projects/"+p.Id.String(), ""); rec.Code != 204 {
+	if rec := do(t, h, "DELETE", "/api/projects/"+p.Id.String(), ""); rec.Code != 204 {
 		t.Fatalf("delete: %d %s", rec.Code, rec.Body)
 	}
 	decode[api.Error](t, do(t, h, "GET", taskPath(task), ""), 404)
@@ -99,7 +99,7 @@ func TestDeleteProjectDeletesTasks(t *testing.T) {
 
 func TestTasksOfMissingProject(t *testing.T) {
 	h := newAPI(t)
-	path := "/projects/" + projectID + "/tasks"
+	path := "/api/projects/" + projectID + "/tasks"
 	decode[api.Error](t, do(t, h, "GET", path, ""), 404)
 	decode[api.Error](t, do(t, h, "POST", path, `{"description":"t"}`), 404)
 }
@@ -149,7 +149,7 @@ func TestTaskFilters(t *testing.T) {
 		"?overdue=false":             {plain.Id, done.Id},
 		"?status=open&overdue=false": {plain.Id},
 	} {
-		list := decode[api.TaskList](t, do(t, h, "GET", "/projects/"+p.Id.String()+"/tasks"+query, ""), 200)
+		list := decode[api.TaskList](t, do(t, h, "GET", "/api/projects/"+p.Id.String()+"/tasks"+query, ""), 200)
 		got := []uuid.UUID{}
 		for _, item := range list.Items {
 			got = append(got, item.Id)
@@ -170,7 +170,7 @@ func TestProjectSearch(t *testing.T) {
 		`{"name":"back\\slash"}`,
 		`{"name":"Нов сайт"}`,
 	} {
-		decode[api.Project](t, do(t, h, "POST", "/projects", body), 201)
+		decode[api.Project](t, do(t, h, "POST", "/api/projects", body), 201)
 	}
 	all := []string{"Нов сайт", `back\slash`, "snake_case", "Save 50% now", "Billing", "Website relaunch"}
 
@@ -190,7 +190,7 @@ func TestProjectSearch(t *testing.T) {
 		"САЙТ":             {"Нов сайт"},
 		"\xff":             {},
 	} {
-		list := decode[api.ProjectList](t, do(t, h, "GET", "/projects?q="+url.QueryEscape(q), ""), 200)
+		list := decode[api.ProjectList](t, do(t, h, "GET", "/api/projects?q="+url.QueryEscape(q), ""), 200)
 		got := []string{}
 		for _, item := range list.Items {
 			got = append(got, item.Name)
@@ -200,7 +200,7 @@ func TestProjectSearch(t *testing.T) {
 		}
 	}
 
-	page := decode[api.ProjectList](t, do(t, h, "GET", "/projects?q=website&limit=1&offset=1", ""), 200)
+	page := decode[api.ProjectList](t, do(t, h, "GET", "/api/projects?q=website&limit=1&offset=1", ""), 200)
 	if len(page.Items) != 1 || page.Items[0].Name != "Website relaunch" || page.Total != 2 {
 		t.Errorf("second page = %+v", page)
 	}
@@ -223,7 +223,7 @@ func TestTaskSearch(t *testing.T) {
 		"?q=%25":                    {late.Id},
 		"?q=nothing+like+this+here": {},
 	} {
-		list := decode[api.TaskList](t, do(t, h, "GET", "/projects/"+p.Id.String()+"/tasks"+query, ""), 200)
+		list := decode[api.TaskList](t, do(t, h, "GET", "/api/projects/"+p.Id.String()+"/tasks"+query, ""), 200)
 		got := []uuid.UUID{}
 		for _, item := range list.Items {
 			got = append(got, item.Id)
@@ -240,7 +240,7 @@ func TestPagination(t *testing.T) {
 	for _, name := range []string{"a", "b", "c"} {
 		p = createProject(t, h, name)
 	}
-	tasks := "/projects/" + p.Id.String() + "/tasks"
+	tasks := "/api/projects/" + p.Id.String() + "/tasks"
 	for _, name := range []string{"a", "b", "c"} {
 		createTask(t, h, p, fmt.Sprintf(`{"description":%q}`, name))
 	}
@@ -249,7 +249,7 @@ func TestPagination(t *testing.T) {
 		Items                []struct{ Name, Description string }
 		Total, Limit, Offset int
 	}
-	for _, path := range []string{"/projects", tasks} {
+	for _, path := range []string{"/api/projects", tasks} {
 		for _, tt := range []struct {
 			query         string
 			want          []string
@@ -279,8 +279,8 @@ func TestPagination(t *testing.T) {
 
 func TestPatchChangesOnlyWhatIsSent(t *testing.T) {
 	h := newAPI(t)
-	p := decode[api.Project](t, do(t, h, "POST", "/projects", `{"name":"P","description":"d"}`), 201)
-	projectPath := "/projects/" + p.Id.String()
+	p := decode[api.Project](t, do(t, h, "POST", "/api/projects", `{"name":"P","description":"d"}`), 201)
+	projectPath := "/api/projects/" + p.Id.String()
 	for _, tt := range []struct{ body, name, description string }{
 		{`{}`, "P", "d"},
 		{`{"name":"Q"}`, "Q", "d"},
@@ -346,14 +346,14 @@ func TestProjectNamesAreUnique(t *testing.T) {
 	h := newAPI(t)
 	createProject(t, h, "Website")
 	other := createProject(t, h, "Other")
-	path := "/projects/" + other.Id.String()
+	path := "/api/projects/" + other.Id.String()
 
 	for _, r := range []struct{ method, path, body string }{
-		{"POST", "/projects", `{"name":"Website"}`},
-		{"POST", "/projects", `{"name":" wEBSITE "}`},
+		{"POST", "/api/projects", `{"name":"Website"}`},
+		{"POST", "/api/projects", `{"name":" wEBSITE "}`},
 		{"PATCH", path, `{"name":"website"}`},
-		{"POST", "/projects", `{"name":"Website\t"}`},
-		{"POST", "/projects", `{"name":"\nWebsite"}`},
+		{"POST", "/api/projects", `{"name":"Website\t"}`},
+		{"POST", "/api/projects", `{"name":"\nWebsite"}`},
 		{"PATCH", path, `{"name":"Website\u00a0"}`},
 	} {
 		e := decode[api.Error](t, do(t, h, r.method, r.path, r.body), 409)

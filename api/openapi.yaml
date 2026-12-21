@@ -4,27 +4,19 @@ info:
   version: 1.0.0
   description: Manage projects and the tasks that belong to them.
 servers:
-  - url: http://localhost:8080
+  - url: http://localhost:8080/api
+tags:
+  - name: Projects
+  - name: Tasks
 
 # The limits below (minLength, maxLength, minimum, enum...) document the rules for
 # clients. internal/service enforces them; keep the two in step.
 
 paths:
-  /health:
-    get:
-      operationId: getHealth
-      summary: Report whether the service is able to handle requests
-      responses:
-        "200":
-          description: Healthy
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/Health" }
-        "503": { $ref: "#/components/responses/Unavailable" }
-
   /projects:
     get:
       operationId: listProjects
+      tags: [Projects]
       summary: List projects, newest first
       parameters:
         - name: q
@@ -51,6 +43,7 @@ paths:
         "503": { $ref: "#/components/responses/Unavailable" }
     post:
       operationId: createProject
+      tags: [Projects]
       summary: Create a project
       requestBody: { $ref: "#/components/requestBodies/ProjectBody" }
       responses:
@@ -73,6 +66,7 @@ paths:
       - $ref: "#/components/parameters/ProjectId"
     get:
       operationId: getProject
+      tags: [Projects]
       summary: Get a project
       responses:
         "200":
@@ -86,6 +80,7 @@ paths:
         "503": { $ref: "#/components/responses/Unavailable" }
     patch:
       operationId: updateProject
+      tags: [Projects]
       summary: Change some of a project's values
       description: Fields that are left out keep their value.
       requestBody: { $ref: "#/components/requestBodies/ProjectPatchBody" }
@@ -106,6 +101,7 @@ paths:
         "503": { $ref: "#/components/responses/Unavailable" }
     delete:
       operationId: deleteProject
+      tags: [Projects]
       summary: Delete a project and all of its tasks
       responses:
         "204": { description: Deleted }
@@ -119,6 +115,7 @@ paths:
       - $ref: "#/components/parameters/ProjectId"
     get:
       operationId: listTasks
+      tags: [Tasks]
       summary: List a project's tasks, newest first
       parameters:
         - name: q
@@ -150,6 +147,7 @@ paths:
         "503": { $ref: "#/components/responses/Unavailable" }
     post:
       operationId: createTask
+      tags: [Tasks]
       summary: Add a task to a project
       requestBody: { $ref: "#/components/requestBodies/TaskBody" }
       responses:
@@ -173,6 +171,7 @@ paths:
       - $ref: "#/components/parameters/TaskId"
     get:
       operationId: getTask
+      tags: [Tasks]
       summary: Get a task
       responses:
         "200":
@@ -186,6 +185,7 @@ paths:
         "503": { $ref: "#/components/responses/Unavailable" }
     patch:
       operationId: updateTask
+      tags: [Tasks]
       summary: Change some of a task's values
       description: Fields that are left out keep their value. Set dueDate to null to clear it.
       requestBody: { $ref: "#/components/requestBodies/TaskPatchBody" }
@@ -205,6 +205,7 @@ paths:
         "503": { $ref: "#/components/responses/Unavailable" }
     delete:
       operationId: deleteTask
+      tags: [Tasks]
       summary: Delete a task
       responses:
         "204": { description: Deleted }
@@ -307,12 +308,6 @@ components:
           schema: { $ref: "#/components/schemas/Error" }
 
   schemas:
-    Health:
-      type: object
-      required: [status]
-      properties:
-        status: { type: string, example: ok }
-
     ProjectStatus:
       type: string
       enum: [pending, completed]

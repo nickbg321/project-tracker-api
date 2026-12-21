@@ -27,24 +27,25 @@ import (
 const maxBodyBytes = 1 << 20
 
 type handler struct {
-	svc  *service.Service
-	ping func(context.Context) error
-	log  *slog.Logger
+	svc *service.Service
 }
 
 var _ api.StrictServerInterface = (*handler)(nil)
 
-// New returns the HTTP API. ping reports whether the database is reachable, and
-// timeout limits how long each request may take.
-func New(svc *service.Service, ping func(context.Context) error, timeout time.Duration, log *slog.Logger) *echo.Echo {
+// basePath comes before every path in api/openapi.yaml. Keep it in step with the
+// server URL there.
+const basePath = "/api"
+
+// New returns a server with the REST API under basePath. timeout limits how long each
+// request may take.
+func New(svc *service.Service, timeout time.Duration, log *slog.Logger) *echo.Echo {
 	e := echo.New()
 	e.Logger = log
 	e.Binder = jsonBinder{}
 	e.HTTPErrorHandler = writeError(log)
 	e.Use(logRequests(log), middleware.Recover(), middleware.BodyLimit(maxBodyBytes), limitTime(timeout))
 
-	h := &handler{svc: svc, ping: ping, log: log}
-	api.RegisterHandlers(e, api.NewStrictHandler(h, nil))
+	api.RegisterHandlersWithBaseURL(e, api.NewStrictHandler(&handler{svc: svc}, nil), basePath)
 	return e
 }
 
@@ -78,14 +79,6 @@ func logRequests(log *slog.Logger) echo.MiddlewareFunc {
 			return nil
 		},
 	})
-}
-
-func (h *handler) GetHealth(ctx context.Context, _ api.GetHealthRequestObject) (api.GetHealthResponseObject, error) {
-	if err := h.ping(ctx); err != nil {
-		h.log.ErrorContext(ctx, "health check failed", "error", err)
-		return nil, echo.ErrServiceUnavailable
-	}
-	return api.GetHealth200JSONResponse{Status: "ok"}, nil
 }
 
 var errTrailingData = errors.New("unexpected data after the JSON value")

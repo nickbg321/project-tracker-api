@@ -44,16 +44,30 @@ func run(ctx context.Context, log *slog.Logger) error {
 	return serve(ctx, cfg, shutdownTimeout, log)
 }
 
-// newServer returns the REST and GraphQL APIs. The settings and middleware of the
-// REST server, such as its time and size limits, apply to both.
+// newServer returns the REST and GraphQL APIs and the health check. The settings and
+// middleware of the REST server, such as its time and size limits, apply to all of
+// them. ping reports whether the database is reachable.
 func newServer(svc *service.Service, ping func(context.Context) error, cfg config.Config, log *slog.Logger) http.Handler {
 	const path = "/graphql"
-	e := rest.New(svc, ping, cfg.RequestTimeout, log)
+	e := rest.New(svc, cfg.RequestTimeout, log)
+	e.GET("/health", checkHealth(ping, log))
 	e.POST(path, echo.WrapHandler(graphql.NewHandler(svc, graphql.Options{Debug: cfg.Debug, Log: log})))
 	if cfg.Debug {
 		e.GET("/playground", echo.WrapHandler(playground.Handler("Projects and Tasks API", path)))
 	}
 	return e
+}
+
+// checkHealth answers 200, or 503 when the database is unreachable.
+func checkHealth(ping func(context.Context) error, log *slog.Logger) echo.HandlerFunc {
+	return func(c *echo.Context) error {
+		ctx := c.Request().Context()
+		if err := ping(ctx); err != nil {
+			log.ErrorContext(ctx, "health check failed", "error", err)
+			return echo.ErrServiceUnavailable
+		}
+		return c.JSON(http.StatusOK, map[string]string{"status": "ok"})
+	}
 }
 
 // serve runs the API until ctx ends. Requests then get the grace period to

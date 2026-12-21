@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"net/http/httptest"
 	"strings"
@@ -30,7 +31,9 @@ func TestRoutes(t *testing.T) {
 			"query":             {"POST", "/graphql", `{"query":"{ __typename }"}`, 200, `{"data":{"__typename":"Query"}}`},
 			"query with GET":    {"GET", "/graphql?query={__typename}", "", 405, "method_not_allowed"},
 			"oversized request": {"POST", "/graphql", `{"query":"` + strings.Repeat(" ", 1<<20) + `"}`, 413, "payload_too_large"},
-			"REST":              {"GET", "/health", "", 200, "ok"},
+			"REST":              {"GET", "/api/projects/nope", "", 400, "projectId"},
+			"health":            {"GET", "/health", "", 200, `{"status":"ok"}`},
+			"health under /api": {"GET", "/api/health", "", 404, "not_found"},
 		} {
 			req := httptest.NewRequest(tt.method, tt.path, strings.NewReader(tt.body))
 			req.Header.Set("Content-Type", "application/json")
@@ -45,5 +48,16 @@ func TestRoutes(t *testing.T) {
 				}
 			}
 		}
+	}
+}
+
+func TestHealthWithoutDatabase(t *testing.T) {
+	ping := func(context.Context) error { return errors.New("dial tcp 10.0.0.5:5432") }
+	h := newServer(service.New(nil), ping, config.Config{RequestTimeout: time.Minute}, slog.New(slog.DiscardHandler))
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest("GET", "/health", nil))
+	want := `{"code":"unavailable","message":"Service Unavailable"}`
+	if got := strings.TrimSpace(rec.Body.String()); rec.Code != 503 || got != want {
+		t.Errorf("got %d %s, want 503 %s", rec.Code, got, want)
 	}
 }

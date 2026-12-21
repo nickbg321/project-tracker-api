@@ -84,7 +84,7 @@ func TestShutdownDoesNotWaitForStuckRequests(t *testing.T) {
 
 	go func() {
 		for range 50 { // until the server is listening
-			resp, err := http.Get(fmt.Sprintf("http://127.0.0.1:%d/projects", cfg.Port))
+			resp, err := http.Get(fmt.Sprintf("http://127.0.0.1:%d/api/projects", cfg.Port))
 			if err == nil {
 				resp.Body.Close()
 				return
