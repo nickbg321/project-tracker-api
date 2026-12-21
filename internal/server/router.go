@@ -1,0 +1,51 @@
+package server
+
+import (
+	"context"
+	"log/slog"
+	"net/http"
+
+	"github.com/99designs/gqlgen/graphql/playground"
+	"github.com/labstack/echo/v5"
+	"github.com/labstack/echo/v5/middleware"
+
+	"projects-and-tasks-api/internal/config"
+	"projects-and-tasks-api/internal/graphql"
+	"projects-and-tasks-api/internal/rest"
+	"projects-and-tasks-api/internal/service"
+)
+
+const maxBodyBytes = 1 << 20
+
+// NewRouter returns the REST and GraphQL APIs and the health check. Request logging and
+// the time limit apply to all of them. ping reports whether the database is reachable.
+func NewRouter(svc *service.Service, ping func(context.Context) error, cfg config.Config, log *slog.Logger) http.Handler {
+	e := echo.New()
+	e.Logger = log
+	e.Use(logRequests(log), middleware.Recover(), middleware.ContextTimeout(cfg.RequestTimeout))
+
+	e.GET("/health", checkHealth(ping, log))
+
+	restAPI := rest.NewHandler(svc, rest.Options{MaxBodyBytes: maxBodyBytes, Log: log})
+	e.Any(rest.BasePath+"/*", echo.WrapHandler(restAPI))
+
+	const graphqlPath = "/graphql"
+	graphqlAPI := graphql.NewHandler(svc, graphql.Options{Debug: cfg.Debug, Log: log})
+	e.POST(graphqlPath, echo.WrapHandler(graphqlAPI), middleware.BodyLimit(maxBodyBytes))
+	if cfg.Debug {
+		e.GET("/playground", echo.WrapHandler(playground.Handler("Projects and Tasks API", graphqlPath)))
+	}
+	return e
+}
+
+// checkHealth answers 200, or 503 when the database is unreachable.
+func checkHealth(ping func(context.Context) error, log *slog.Logger) echo.HandlerFunc {
+	return func(c *echo.Context) error {
+		ctx := c.Request().Context()
+		if err := ping(ctx); err != nil {
+			log.ErrorContext(ctx, "health check failed", "error", err)
+			return echo.ErrServiceUnavailable
+		}
+		return c.JSON(http.StatusOK, map[string]string{"status": "ok"})
+	}
+}

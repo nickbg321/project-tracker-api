@@ -1,4 +1,4 @@
-package main
+package server
 
 import (
 	"context"
@@ -79,7 +79,7 @@ func TestShutdownDoesNotWaitForStuckRequests(t *testing.T) {
 	defer stop()
 	stopped := make(chan error, 1)
 	go func() {
-		stopped <- serve(ctx, cfg, 100*time.Millisecond, slog.New(slog.NewTextHandler(io.Discard, nil)))
+		stopped <- Run(ctx, cfg, 100*time.Millisecond, slog.New(slog.NewTextHandler(io.Discard, nil)))
 	}()
 
 	go func() {

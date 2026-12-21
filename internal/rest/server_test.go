@@ -19,9 +19,10 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
+	"projects-and-tasks-api/internal/config"
 	"projects-and-tasks-api/internal/db"
-	"projects-and-tasks-api/internal/rest"
 	"projects-and-tasks-api/internal/rest/api"
+	"projects-and-tasks-api/internal/server"
 	"projects-and-tasks-api/internal/service"
 )
 
@@ -52,7 +53,14 @@ func (fakeStore) GetTask(context.Context, uuid.UUID) (db.GetTaskRow, error) {
 }
 
 func newHandler(store service.Store) http.Handler {
-	return rest.New(service.New(store), time.Minute, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	return newLoggingHandler(store, io.Discard)
+}
+
+// newLoggingHandler returns the API behind the real router, which logs to logs.
+func newLoggingHandler(store service.Store, logs io.Writer) http.Handler {
+	ping := func(context.Context) error { return nil }
+	cfg := config.Config{RequestTimeout: time.Minute}
+	return server.NewRouter(service.New(store), ping, cfg, slog.New(slog.NewTextHandler(logs, nil)))
 }
 
 func do(t *testing.T, h http.Handler, method, path, body string) *httptest.ResponseRecorder {
@@ -182,7 +190,6 @@ func TestNotFound(t *testing.T) {
 		{"DELETE", "/api/projects/" + projectID + "/tasks/" + taskID},
 		{"GET", "/api/tasks/" + taskID}, // tasks are only reachable through their project
 		{"GET", "/api/nowhere"},
-		{"GET", "/projects"}, // only served under /api
 	} {
 		if e := decode[api.Error](t, do(t, h, r.method, r.path, ""), 404); e.Code != "not_found" {
 			t.Errorf("%s %s: got %+v", r.method, r.path, e)
@@ -207,7 +214,7 @@ func TestRequestLogLevels(t *testing.T) {
 		"/api/projects/" + projectID: "level=ERROR msg=request method=GET uri=/api/projects/" + projectID + " status=500",
 	} {
 		var logs bytes.Buffer
-		h := rest.New(service.New(fakeStore{getProjectErr: errors.New("boom")}), time.Minute, slog.New(slog.NewTextHandler(&logs, nil)))
+		h := newLoggingHandler(fakeStore{getProjectErr: errors.New("boom")}, &logs)
 		do(t, h, "GET", path, "")
 		if !strings.Contains(logs.String(), want) {
 			t.Errorf("logs = %s, want %s", &logs, want)

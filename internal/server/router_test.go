@@ -1,4 +1,4 @@
-package main
+package server
 
 import (
 	"context"
@@ -17,7 +17,7 @@ func TestRoutes(t *testing.T) {
 	ping := func(context.Context) error { return nil }
 	for _, debug := range []bool{true, false} {
 		cfg := config.Config{RequestTimeout: time.Minute, Debug: debug}
-		h := newServer(service.New(nil), ping, cfg, slog.New(slog.DiscardHandler))
+		h := NewRouter(service.New(nil), ping, cfg, slog.New(slog.DiscardHandler))
 		playground := 404
 		if debug {
 			playground = 200
@@ -29,11 +29,12 @@ func TestRoutes(t *testing.T) {
 		}{
 			"playground":        {"GET", "/playground", "", playground, ""},
 			"query":             {"POST", "/graphql", `{"query":"{ __typename }"}`, 200, `{"data":{"__typename":"Query"}}`},
-			"query with GET":    {"GET", "/graphql?query={__typename}", "", 405, "method_not_allowed"},
-			"oversized request": {"POST", "/graphql", `{"query":"` + strings.Repeat(" ", 1<<20) + `"}`, 413, "payload_too_large"},
+			"query with GET":    {"GET", "/graphql?query={__typename}", "", 405, `{"message":"Method Not Allowed"}`},
+			"oversized request": {"POST", "/graphql", `{"query":"` + strings.Repeat(" ", 1<<20) + `"}`, 413, `{"message":"Request Entity Too Large"}`},
 			"REST":              {"GET", "/api/projects/nope", "", 400, "projectId"},
 			"health":            {"GET", "/health", "", 200, `{"status":"ok"}`},
-			"health under /api": {"GET", "/api/health", "", 404, "not_found"},
+			"health under /api": {"GET", "/api/health", "", 404, `"code":"not_found"`},
+			"unknown path":      {"GET", "/projects", "", 404, `{"message":"Not Found"}`},
 		} {
 			req := httptest.NewRequest(tt.method, tt.path, strings.NewReader(tt.body))
 			req.Header.Set("Content-Type", "application/json")
@@ -53,10 +54,10 @@ func TestRoutes(t *testing.T) {
 
 func TestHealthWithoutDatabase(t *testing.T) {
 	ping := func(context.Context) error { return errors.New("dial tcp 10.0.0.5:5432") }
-	h := newServer(service.New(nil), ping, config.Config{RequestTimeout: time.Minute}, slog.New(slog.DiscardHandler))
+	h := NewRouter(service.New(nil), ping, config.Config{RequestTimeout: time.Minute}, slog.New(slog.DiscardHandler))
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, httptest.NewRequest("GET", "/health", nil))
-	want := `{"code":"unavailable","message":"Service Unavailable"}`
+	want := `{"message":"Service Unavailable"}`
 	if got := strings.TrimSpace(rec.Body.String()); rec.Code != 503 || got != want {
 		t.Errorf("got %d %s, want 503 %s", rec.Code, got, want)
 	}

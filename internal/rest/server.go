@@ -4,7 +4,6 @@ package rest
 
 import (
 	"bytes"
-	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -24,61 +23,34 @@ import (
 	"projects-and-tasks-api/internal/service"
 )
 
-const maxBodyBytes = 1 << 20
-
 type handler struct {
 	svc *service.Service
 }
 
 var _ api.StrictServerInterface = (*handler)(nil)
 
-// basePath comes before every path in api/openapi.yaml. Keep it in step with the
+// BasePath comes before every path in api/openapi.yaml. Keep it in step with the
 // server URL there.
-const basePath = "/api"
+const BasePath = "/api"
 
-// New returns a server with the REST API under basePath. timeout limits how long each
-// request may take.
-func New(svc *service.Service, timeout time.Duration, log *slog.Logger) *echo.Echo {
+// Options configures the API.
+type Options struct {
+	MaxBodyBytes int64
+	Log          *slog.Logger
+}
+
+// NewHandler returns the API, which answers requests under BasePath. It has its own
+// Echo, because the binder and the error handler apply to a whole Echo. Recovery and the
+// body limit are here so that their errors have the format of the API too.
+func NewHandler(svc *service.Service, opts Options) http.Handler {
 	e := echo.New()
-	e.Logger = log
+	e.Logger = opts.Log
 	e.Binder = jsonBinder{}
-	e.HTTPErrorHandler = writeError(log)
-	e.Use(logRequests(log), middleware.Recover(), middleware.BodyLimit(maxBodyBytes), limitTime(timeout))
+	e.HTTPErrorHandler = writeError(opts.Log)
+	e.Use(middleware.Recover(), middleware.BodyLimit(opts.MaxBodyBytes))
 
-	api.RegisterHandlersWithBaseURL(e, api.NewStrictHandler(&handler{svc: svc}, nil), basePath)
+	api.RegisterHandlersWithBaseURL(e, api.NewStrictHandler(&handler{svc: svc}, nil), BasePath)
 	return e
-}
-
-func limitTime(timeout time.Duration) echo.MiddlewareFunc {
-	return func(next echo.HandlerFunc) echo.HandlerFunc {
-		return func(c *echo.Context) error {
-			ctx, cancel := context.WithTimeout(c.Request().Context(), timeout)
-			defer cancel()
-			c.SetRequest(c.Request().WithContext(ctx))
-			return next(c)
-		}
-	}
-}
-
-// logRequests writes one line per request. Only server faults are errors; a
-// client's bad request is routine.
-func logRequests(log *slog.Logger) echo.MiddlewareFunc {
-	return middleware.RequestLoggerWithConfig(middleware.RequestLoggerConfig{
-		HandleError: true, // render the error first, so the logged status is final
-		LogMethod:   true,
-		LogURI:      true,
-		LogStatus:   true,
-		LogLatency:  true,
-		LogValuesFunc: func(c *echo.Context, v middleware.RequestLoggerValues) error {
-			level := slog.LevelInfo
-			if v.Status >= http.StatusInternalServerError {
-				level = slog.LevelError
-			}
-			log.Log(c.Request().Context(), level, "request",
-				"method", v.Method, "uri", v.URI, "status", v.Status, "latency_ms", v.Latency.Milliseconds())
-			return nil
-		},
-	})
 }
 
 var errTrailingData = errors.New("unexpected data after the JSON value")
