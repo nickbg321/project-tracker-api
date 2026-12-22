@@ -1,6 +1,6 @@
 openapi: 3.0.3
 info:
-  title: Projects and Tasks API
+  title: Project Tracker API
   version: 1.0.0
   description: Manage projects and the tasks that belong to them.
 servers:

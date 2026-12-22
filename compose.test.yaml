@@ -1,4 +1,4 @@
-name: projects-tasks-test
+name: project-tracker-test
 
 services:
   postgres:
@@ -29,5 +29,5 @@ services:
 
 volumes:
   go: # shared with the Makefile so builds are cached; external so "down -v" keeps it
-    name: projects-tasks-go
+    name: project-tracker-go
     external: true

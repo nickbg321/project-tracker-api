@@ -17,7 +17,7 @@ import (
 )
 
 const (
-	apiTitle     = "Projects and Tasks API"
+	apiTitle     = "Project Tracker API"
 	maxBodyBytes = 1 << 20
 )
 

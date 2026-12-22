@@ -1,4 +1,4 @@
-// Command api serves the projects and tasks API.
+// Command api serves the Project Tracker API.
 package main
 
 import (

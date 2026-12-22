@@ -6,7 +6,7 @@ IMAGE        ?= project-tracker-api:latest
 PROJECTS     ?= 20000
 
 DOCKER_RUN := docker run --rm -u $(shell id -u):$(shell id -g) -v "$(CURDIR)":/src -w /src
-GO_RUN     := $(DOCKER_RUN) -v projects-tasks-go:/go -e HOME=/tmp -e GOCACHE=/go/cache $(GO_IMAGE)
+GO_RUN     := $(DOCKER_RUN) -v project-tracker-go:/go -e HOME=/tmp -e GOCACHE=/go/cache $(GO_IMAGE)
 TEST_COMPOSE := docker compose -f compose.test.yaml
 
 .PHONY: help generate tidy fmt lint test test-unit test-integration dev seed down image
@@ -35,7 +35,7 @@ test-unit: ## Run tests that need no database
 	$(GO_RUN) go test ./...
 
 test-integration: ## Run tests against a throwaway Postgres
-	@docker volume create projects-tasks-go >/dev/null
+	@docker volume create project-tracker-go >/dev/null
 	@$(TEST_COMPOSE) run --rm -u $(shell id -u):$(shell id -g) test; status=$$?; \
 		$(TEST_COMPOSE) down --volumes; exit $$status
 

@@ -1,4 +1,4 @@
-# Projects and Tasks API
+# Project Tracker API
 
 A small REST and GraphQL API for projects and their tasks, written in Go with Echo, oapi-codegen, gqlgen, sqlc and
 Postgres.
