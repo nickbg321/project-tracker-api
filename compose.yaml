@@ -1,5 +1,5 @@
 # Development only. The production image is built from Dockerfile ("make image").
-name: projects-tasks
+name: project-tracker
 
 services:
   postgres:
