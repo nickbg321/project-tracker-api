@@ -1,4 +1,4 @@
-// Package router routes requests to the REST and GraphQL APIs, their docs and the health check.
+// Package router routes requests to the REST and GraphQL APIs, their docs and the health and readiness checks.
 package router
 
 import (
@@ -21,14 +21,15 @@ const (
 	maxBodyBytes = 1 << 20
 )
 
-// New returns the REST and GraphQL APIs and the health check. Request logging and
-// the time limit apply to all of them. ping reports whether the database is reachable.
+// New returns the REST and GraphQL APIs and the health and readiness checks. Request
+// logging and the time limit apply to all of them. ping reports whether the database is reachable.
 func New(svc *service.Service, ping func(context.Context) error, cfg config.Config, log *slog.Logger) http.Handler {
 	e := echo.New()
 	e.Logger = log
 	e.Use(logRequests(log), middleware.Recover(), middleware.ContextTimeout(cfg.RequestTimeout))
 
-	e.GET("/health", checkHealth(ping, log))
+	e.GET("/health", checkHealth)
+	e.GET("/ready", checkReady(ping, log))
 
 	restAPI := rest.NewHandler(svc, rest.Options{MaxBodyBytes: maxBodyBytes, Log: log})
 	e.Any(rest.BasePath+"/*", echo.WrapHandler(restAPI))
@@ -43,12 +44,18 @@ func New(svc *service.Service, ping func(context.Context) error, cfg config.Conf
 	return e
 }
 
-// checkHealth answers 200, or 503 when the database is unreachable.
-func checkHealth(ping func(context.Context) error, log *slog.Logger) echo.HandlerFunc {
+// checkHealth answers 200 while the server is running. It leaves the database out,
+// so that a database outage does not get healthy API instances restarted.
+func checkHealth(c *echo.Context) error {
+	return c.JSON(http.StatusOK, map[string]string{"status": "ok"})
+}
+
+// checkReady answers 200 when the API can serve requests, or 503 when the database is unreachable.
+func checkReady(ping func(context.Context) error, log *slog.Logger) echo.HandlerFunc {
 	return func(c *echo.Context) error {
 		ctx := c.Request().Context()
 		if err := ping(ctx); err != nil {
-			log.ErrorContext(ctx, "health check failed", "error", err)
+			log.ErrorContext(ctx, "readiness check failed", "error", err)
 			return echo.ErrServiceUnavailable
 		}
 		return c.JSON(http.StatusOK, map[string]string{"status": "ok"})

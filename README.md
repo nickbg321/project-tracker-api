@@ -73,10 +73,12 @@ itself is at `/api/openapi.yaml`. Without `DEBUG`, both return 404.
   matched as one phrase, so `web launch` does not find "Website relaunch".
 - Lists take `limit` (1-100, default 20) and `offset`.
 
-## Health check
+## Health and readiness checks
 
-`GET /health` returns 200, or 503 when the database is unreachable. It is not part of the REST API, so it has no `/api`
-prefix and is not in the contract.
+- `GET /health` returns 200 while the server is running. It does not check the database.
+- `GET /ready` returns 200, or 503 when the database is unreachable.
+
+They are not part of the REST API, so they have no `/api` prefix and are not in the contract.
 
 ## GraphQL API
 
@@ -133,7 +135,7 @@ under Delve.
 
 ```
 internal/server    startup and shutdown
-internal/router    routes, middleware, API docs, health check
+internal/router    routes, middleware, API docs, health and readiness checks
 internal/rest      HTTP: routes, JSON, status codes
 internal/graphql   GraphQL: resolvers, batching, limits
 internal/service   rules: validation, defaults, what counts as not found

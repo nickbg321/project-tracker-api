@@ -39,6 +39,7 @@ func TestRoutes(t *testing.T) {
 			"oversized request": {"POST", "/graphql", `{"query":"` + strings.Repeat(" ", 1<<20) + `"}`, 413, `{"message":"Request Entity Too Large"}`},
 			"REST":              {"GET", "/api/projects/nope", "", 400, "projectId"},
 			"health":            {"GET", "/health", "", 200, `{"status":"ok"}`},
+			"ready":             {"GET", "/ready", "", 200, `{"status":"ok"}`},
 			"health under /api": {"GET", "/api/health", "", 404, `"code":"not_found"`},
 			"unknown path":      {"GET", "/projects", "", 404, `{"message":"Not Found"}`},
 		} {
@@ -66,13 +67,21 @@ func TestRoutes(t *testing.T) {
 	}
 }
 
-func TestHealthWithoutDatabase(t *testing.T) {
+// An outage makes the API not ready, but the server itself is still healthy.
+func TestChecksWithoutDatabase(t *testing.T) {
 	ping := func(context.Context) error { return errors.New("dial tcp 10.0.0.5:5432") }
 	h := New(service.New(nil), ping, config.Config{RequestTimeout: time.Minute}, slog.New(slog.DiscardHandler))
-	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, httptest.NewRequest("GET", "/health", nil))
-	want := `{"message":"Service Unavailable"}`
-	if got := strings.TrimSpace(rec.Body.String()); rec.Code != 503 || got != want {
-		t.Errorf("got %d %s, want 503 %s", rec.Code, got, want)
+	for path, want := range map[string]struct {
+		status int
+		body   string
+	}{
+		"/health": {200, `{"status":"ok"}`},
+		"/ready":  {503, `{"message":"Service Unavailable"}`},
+	} {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest("GET", path, nil))
+		if got := strings.TrimSpace(rec.Body.String()); rec.Code != want.status || got != want.body {
+			t.Errorf("%s: got %d %s, want %d %s", path, rec.Code, got, want.status, want.body)
+		}
 	}
 }
