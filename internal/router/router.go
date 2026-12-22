@@ -10,10 +10,10 @@ import (
 	"github.com/labstack/echo/v5"
 	"github.com/labstack/echo/v5/middleware"
 
-	"projects-and-tasks-api/internal/config"
-	"projects-and-tasks-api/internal/graphql"
-	"projects-and-tasks-api/internal/rest"
-	"projects-and-tasks-api/internal/service"
+	"github.com/nickbg321/project-tracker-api/internal/config"
+	"github.com/nickbg321/project-tracker-api/internal/graphql"
+	"github.com/nickbg321/project-tracker-api/internal/rest"
+	"github.com/nickbg321/project-tracker-api/internal/service"
 )
 
 const (

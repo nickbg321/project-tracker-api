@@ -12,9 +12,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"projects-and-tasks-api/internal/rest/api"
-	"projects-and-tasks-api/internal/service"
-	"projects-and-tasks-api/test/dbtest"
+	"github.com/nickbg321/project-tracker-api/internal/rest/api"
+	"github.com/nickbg321/project-tracker-api/internal/service"
+	"github.com/nickbg321/project-tracker-api/test/dbtest"
 )
 
 func newDatabase(t *testing.T) string { return dbtest.NewDatabase(t) }

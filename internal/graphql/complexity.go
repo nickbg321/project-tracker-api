@@ -1,6 +1,6 @@
 package graphql
 
-import "projects-and-tasks-api/internal/graphql/model"
+import "github.com/nickbg321/project-tracker-api/internal/graphql/model"
 
 // maxComplexity allows, for example, 100 projects with 10 tasks each, with all
 // their fields.

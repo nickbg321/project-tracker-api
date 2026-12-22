@@ -19,8 +19,8 @@ import (
 	"github.com/labstack/echo/v5"
 	"github.com/labstack/echo/v5/middleware"
 
-	"projects-and-tasks-api/internal/rest/api"
-	"projects-and-tasks-api/internal/service"
+	"github.com/nickbg321/project-tracker-api/internal/rest/api"
+	"github.com/nickbg321/project-tracker-api/internal/service"
 )
 
 type handler struct {

@@ -15,10 +15,10 @@ import (
 
 	"github.com/pressly/goose/v3"
 
-	sqlfiles "projects-and-tasks-api/db"
-	"projects-and-tasks-api/internal/db"
-	"projects-and-tasks-api/internal/rest/api"
-	"projects-and-tasks-api/internal/service"
+	sqlfiles "github.com/nickbg321/project-tracker-api/db"
+	"github.com/nickbg321/project-tracker-api/internal/db"
+	"github.com/nickbg321/project-tracker-api/internal/rest/api"
+	"github.com/nickbg321/project-tracker-api/internal/service"
 )
 
 func TestProjectStatus(t *testing.T) {

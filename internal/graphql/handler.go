@@ -12,7 +12,7 @@ import (
 	"github.com/99designs/gqlgen/graphql/handler/transport"
 	"github.com/vektah/gqlparser/v2/validator/rules"
 
-	"projects-and-tasks-api/internal/service"
+	"github.com/nickbg321/project-tracker-api/internal/service"
 )
 
 const (

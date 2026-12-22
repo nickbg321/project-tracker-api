@@ -14,8 +14,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"projects-and-tasks-api/db"
-	"projects-and-tasks-api/internal/service"
+	"github.com/nickbg321/project-tracker-api/db"
+	"github.com/nickbg321/project-tracker-api/internal/service"
 )
 
 // NewDatabase returns the URL of a new, empty database, so tests can run in

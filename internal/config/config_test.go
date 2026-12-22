@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"projects-and-tasks-api/internal/config"
+	"github.com/nickbg321/project-tracker-api/internal/config"
 )
 
 const databaseURL = "postgres://app:secret@db:5432/app"

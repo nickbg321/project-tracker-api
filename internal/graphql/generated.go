@@ -8,7 +8,6 @@ import (
 	"errors"
 	"fmt"
 	"math"
-	"projects-and-tasks-api/internal/graphql/model"
 	"strconv"
 	"sync/atomic"
 	"time"
@@ -16,6 +15,7 @@ import (
 	"github.com/99designs/gqlgen/graphql"
 	"github.com/99designs/gqlgen/graphql/introspection"
 	"github.com/google/uuid"
+	"github.com/nickbg321/project-tracker-api/internal/graphql/model"
 	gqlparser "github.com/vektah/gqlparser/v2"
 	"github.com/vektah/gqlparser/v2/ast"
 )
@@ -824,7 +824,7 @@ func (ec *executionContext) field_Mutation_createProject_args(ctx context.Contex
 	args := map[string]any{}
 	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "input",
 		func(ctx context.Context, v any) (model.CreateProjectInput, error) {
-			return ec.unmarshalNCreateProjectInput2projectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐCreateProjectInput(ctx, v)
+			return ec.unmarshalNCreateProjectInput2githubᚗcomᚋnickbg321ᚋprojectᚑtrackerᚑapiᚋinternalᚋgraphqlᚋmodelᚐCreateProjectInput(ctx, v)
 		})
 	if err != nil {
 		return nil, err
@@ -846,7 +846,7 @@ func (ec *executionContext) field_Mutation_createTask_args(ctx context.Context, 
 	args["projectId"] = arg0
 	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "input",
 		func(ctx context.Context, v any) (model.CreateTaskInput, error) {
-			return ec.unmarshalNCreateTaskInput2projectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐCreateTaskInput(ctx, v)
+			return ec.unmarshalNCreateTaskInput2githubᚗcomᚋnickbg321ᚋprojectᚑtrackerᚑapiᚋinternalᚋgraphqlᚋmodelᚐCreateTaskInput(ctx, v)
 		})
 	if err != nil {
 		return nil, err
@@ -896,7 +896,7 @@ func (ec *executionContext) field_Mutation_updateProject_args(ctx context.Contex
 	args["id"] = arg0
 	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "input",
 		func(ctx context.Context, v any) (model.UpdateProjectInput, error) {
-			return ec.unmarshalNUpdateProjectInput2projectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐUpdateProjectInput(ctx, v)
+			return ec.unmarshalNUpdateProjectInput2githubᚗcomᚋnickbg321ᚋprojectᚑtrackerᚑapiᚋinternalᚋgraphqlᚋmodelᚐUpdateProjectInput(ctx, v)
 		})
 	if err != nil {
 		return nil, err
@@ -918,7 +918,7 @@ func (ec *executionContext) field_Mutation_updateTask_args(ctx context.Context, 
 	args["id"] = arg0
 	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "input",
 		func(ctx context.Context, v any) (model.UpdateTaskInput, error) {
-			return ec.unmarshalNUpdateTaskInput2projectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐUpdateTaskInput(ctx, v)
+			return ec.unmarshalNUpdateTaskInput2githubᚗcomᚋnickbg321ᚋprojectᚑtrackerᚑapiᚋinternalᚋgraphqlᚋmodelᚐUpdateTaskInput(ctx, v)
 		})
 	if err != nil {
 		return nil, err
@@ -940,7 +940,7 @@ func (ec *executionContext) field_Project_tasks_args(ctx context.Context, rawArg
 	args["q"] = arg0
 	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "status",
 		func(ctx context.Context, v any) (*model.TaskStatus, error) {
-			return ec.unmarshalOTaskStatus2ᚖprojectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐTaskStatus(ctx, v)
+			return ec.unmarshalOTaskStatus2ᚖgithubᚗcomᚋnickbg321ᚋprojectᚑtrackerᚑapiᚋinternalᚋgraphqlᚋmodelᚐTaskStatus(ctx, v)
 		})
 	if err != nil {
 		return nil, err
@@ -1014,7 +1014,7 @@ func (ec *executionContext) field_Query_projects_args(ctx context.Context, rawAr
 	args["q"] = arg0
 	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "status",
 		func(ctx context.Context, v any) (*model.ProjectStatus, error) {
-			return ec.unmarshalOProjectStatus2ᚖprojectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐProjectStatus(ctx, v)
+			return ec.unmarshalOProjectStatus2ᚖgithubᚗcomᚋnickbg321ᚋprojectᚑtrackerᚑapiᚋinternalᚋgraphqlᚋmodelᚐProjectStatus(ctx, v)
 		})
 	if err != nil {
 		return nil, err
@@ -1141,7 +1141,7 @@ func (ec *executionContext) _Mutation_createProject(ctx context.Context, field g
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.Project) graphql.Marshaler {
-			return ec.marshalNProject2ᚖprojectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐProject(ctx, selections, v)
+			return ec.marshalNProject2ᚖgithubᚗcomᚋnickbg321ᚋprojectᚑtrackerᚑapiᚋinternalᚋgraphqlᚋmodelᚐProject(ctx, selections, v)
 		},
 		true,
 		true,
@@ -1185,7 +1185,7 @@ func (ec *executionContext) _Mutation_updateProject(ctx context.Context, field g
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.Project) graphql.Marshaler {
-			return ec.marshalNProject2ᚖprojectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐProject(ctx, selections, v)
+			return ec.marshalNProject2ᚖgithubᚗcomᚋnickbg321ᚋprojectᚑtrackerᚑapiᚋinternalᚋgraphqlᚋmodelᚐProject(ctx, selections, v)
 		},
 		true,
 		true,
@@ -1273,7 +1273,7 @@ func (ec *executionContext) _Mutation_createTask(ctx context.Context, field grap
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.Task) graphql.Marshaler {
-			return ec.marshalNTask2ᚖprojectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐTask(ctx, selections, v)
+			return ec.marshalNTask2ᚖgithubᚗcomᚋnickbg321ᚋprojectᚑtrackerᚑapiᚋinternalᚋgraphqlᚋmodelᚐTask(ctx, selections, v)
 		},
 		true,
 		true,
@@ -1317,7 +1317,7 @@ func (ec *executionContext) _Mutation_updateTask(ctx context.Context, field grap
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.Task) graphql.Marshaler {
-			return ec.marshalNTask2ᚖprojectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐTask(ctx, selections, v)
+			return ec.marshalNTask2ᚖgithubᚗcomᚋnickbg321ᚋprojectᚑtrackerᚑapiᚋinternalᚋgraphqlᚋmodelᚐTask(ctx, selections, v)
 		},
 		true,
 		true,
@@ -1473,7 +1473,7 @@ func (ec *executionContext) _Project_status(ctx context.Context, field graphql.C
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v model.ProjectStatus) graphql.Marshaler {
-			return ec.marshalNProjectStatus2projectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐProjectStatus(ctx, selections, v)
+			return ec.marshalNProjectStatus2githubᚗcomᚋnickbg321ᚋprojectᚑtrackerᚑapiᚋinternalᚋgraphqlᚋmodelᚐProjectStatus(ctx, selections, v)
 		},
 		true,
 		true,
@@ -1543,7 +1543,7 @@ func (ec *executionContext) _Project_tasks(ctx context.Context, field graphql.Co
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.TaskPage) graphql.Marshaler {
-			return ec.marshalNTaskPage2ᚖprojectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐTaskPage(ctx, selections, v)
+			return ec.marshalNTaskPage2ᚖgithubᚗcomᚋnickbg321ᚋprojectᚑtrackerᚑapiᚋinternalᚋgraphqlᚋmodelᚐTaskPage(ctx, selections, v)
 		},
 		true,
 		true,
@@ -1586,7 +1586,7 @@ func (ec *executionContext) _ProjectPage_items(ctx context.Context, field graphq
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v []model.Project) graphql.Marshaler {
-			return ec.marshalNProject2ᚕprojectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐProjectᚄ(ctx, selections, v)
+			return ec.marshalNProject2ᚕgithubᚗcomᚋnickbg321ᚋprojectᚑtrackerᚑapiᚋinternalᚋgraphqlᚋmodelᚐProjectᚄ(ctx, selections, v)
 		},
 		true,
 		true,
@@ -1688,7 +1688,7 @@ func (ec *executionContext) _Query_projects(ctx context.Context, field graphql.C
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.ProjectPage) graphql.Marshaler {
-			return ec.marshalNProjectPage2ᚖprojectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐProjectPage(ctx, selections, v)
+			return ec.marshalNProjectPage2ᚖgithubᚗcomᚋnickbg321ᚋprojectᚑtrackerᚑapiᚋinternalᚋgraphqlᚋmodelᚐProjectPage(ctx, selections, v)
 		},
 		true,
 		true,
@@ -1732,7 +1732,7 @@ func (ec *executionContext) _Query_project(ctx context.Context, field graphql.Co
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.Project) graphql.Marshaler {
-			return ec.marshalOProject2ᚖprojectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐProject(ctx, selections, v)
+			return ec.marshalOProject2ᚖgithubᚗcomᚋnickbg321ᚋprojectᚑtrackerᚑapiᚋinternalᚋgraphqlᚋmodelᚐProject(ctx, selections, v)
 		},
 		true,
 		false,
@@ -1776,7 +1776,7 @@ func (ec *executionContext) _Query_task(ctx context.Context, field graphql.Colle
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.Task) graphql.Marshaler {
-			return ec.marshalOTask2ᚖprojectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐTask(ctx, selections, v)
+			return ec.marshalOTask2ᚖgithubᚗcomᚋnickbg321ᚋprojectᚑtrackerᚑapiᚋinternalᚋgraphqlᚋmodelᚐTask(ctx, selections, v)
 		},
 		true,
 		false,
@@ -1964,7 +1964,7 @@ func (ec *executionContext) _Task_status(ctx context.Context, field graphql.Coll
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v model.TaskStatus) graphql.Marshaler {
-			return ec.marshalNTaskStatus2projectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐTaskStatus(ctx, selections, v)
+			return ec.marshalNTaskStatus2githubᚗcomᚋnickbg321ᚋprojectᚑtrackerᚑapiᚋinternalᚋgraphqlᚋmodelᚐTaskStatus(ctx, selections, v)
 		},
 		true,
 		true,
@@ -2056,7 +2056,7 @@ func (ec *executionContext) _Task_project(ctx context.Context, field graphql.Col
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v *model.Project) graphql.Marshaler {
-			return ec.marshalNProject2ᚖprojectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐProject(ctx, selections, v)
+			return ec.marshalNProject2ᚖgithubᚗcomᚋnickbg321ᚋprojectᚑtrackerᚑapiᚋinternalᚋgraphqlᚋmodelᚐProject(ctx, selections, v)
 		},
 		true,
 		true,
@@ -2088,7 +2088,7 @@ func (ec *executionContext) _TaskPage_items(ctx context.Context, field graphql.C
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v []model.Task) graphql.Marshaler {
-			return ec.marshalNTask2ᚕprojectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐTaskᚄ(ctx, selections, v)
+			return ec.marshalNTask2ᚕgithubᚗcomᚋnickbg321ᚋprojectᚑtrackerᚑapiᚋinternalᚋgraphqlᚋmodelᚐTaskᚄ(ctx, selections, v)
 		},
 		true,
 		true,
@@ -3332,7 +3332,7 @@ func (ec *executionContext) unmarshalInputCreateTaskInput(ctx context.Context, o
 			it.DueDate = graphql.OmittableOf(data)
 		case "status":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("status"))
-			data, err := ec.unmarshalOTaskStatus2ᚖprojectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐTaskStatus(ctx, v)
+			data, err := ec.unmarshalOTaskStatus2ᚖgithubᚗcomᚋnickbg321ᚋprojectᚑtrackerᚑapiᚋinternalᚋgraphqlᚋmodelᚐTaskStatus(ctx, v)
 			if err != nil {
 				return it, err
 			}
@@ -3437,7 +3437,7 @@ func (ec *executionContext) unmarshalInputUpdateTaskInput(ctx context.Context, o
 			it.DueDate = graphql.OmittableOf(data)
 		case "status":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("status"))
-			data, err := ec.unmarshalOTaskStatus2ᚖprojectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐTaskStatus(ctx, v)
+			data, err := ec.unmarshalOTaskStatus2ᚖgithubᚗcomᚋnickbg321ᚋprojectᚑtrackerᚑapiᚋinternalᚋgraphqlᚋmodelᚐTaskStatus(ctx, v)
 			if err != nil {
 				return it, err
 			}
@@ -4222,12 +4222,12 @@ func (ec *executionContext) marshalNBoolean2bool(ctx context.Context, sel ast.Se
 	return res
 }
 
-func (ec *executionContext) unmarshalNCreateProjectInput2projectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐCreateProjectInput(ctx context.Context, v any) (model.CreateProjectInput, error) {
+func (ec *executionContext) unmarshalNCreateProjectInput2githubᚗcomᚋnickbg321ᚋprojectᚑtrackerᚑapiᚋinternalᚋgraphqlᚋmodelᚐCreateProjectInput(ctx context.Context, v any) (model.CreateProjectInput, error) {
 	res, err := ec.unmarshalInputCreateProjectInput(ctx, v)
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) unmarshalNCreateTaskInput2projectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐCreateTaskInput(ctx context.Context, v any) (model.CreateTaskInput, error) {
+func (ec *executionContext) unmarshalNCreateTaskInput2githubᚗcomᚋnickbg321ᚋprojectᚑtrackerᚑapiᚋinternalᚋgraphqlᚋmodelᚐCreateTaskInput(ctx context.Context, v any) (model.CreateTaskInput, error) {
 	res, err := ec.unmarshalInputCreateTaskInput(ctx, v)
 	return res, graphql.ErrorOnPath(ctx, err)
 }
@@ -4246,15 +4246,15 @@ func (ec *executionContext) marshalNInt2int32(ctx context.Context, sel ast.Selec
 	return res
 }
 
-func (ec *executionContext) marshalNProject2projectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐProject(ctx context.Context, sel ast.SelectionSet, v model.Project) graphql.Marshaler {
+func (ec *executionContext) marshalNProject2githubᚗcomᚋnickbg321ᚋprojectᚑtrackerᚑapiᚋinternalᚋgraphqlᚋmodelᚐProject(ctx context.Context, sel ast.SelectionSet, v model.Project) graphql.Marshaler {
 	return ec._Project(ctx, sel, &v)
 }
 
-func (ec *executionContext) marshalNProject2ᚕprojectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐProjectᚄ(ctx context.Context, sel ast.SelectionSet, v []model.Project) graphql.Marshaler {
+func (ec *executionContext) marshalNProject2ᚕgithubᚗcomᚋnickbg321ᚋprojectᚑtrackerᚑapiᚋinternalᚋgraphqlᚋmodelᚐProjectᚄ(ctx context.Context, sel ast.SelectionSet, v []model.Project) graphql.Marshaler {
 	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
 		fc := graphql.GetFieldContext(ctx)
 		fc.Result = &v[i]
-		return ec.marshalNProject2projectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐProject(ctx, sel, v[i])
+		return ec.marshalNProject2githubᚗcomᚋnickbg321ᚋprojectᚑtrackerᚑapiᚋinternalᚋgraphqlᚋmodelᚐProject(ctx, sel, v[i])
 	})
 
 	for _, e := range ret {
@@ -4266,7 +4266,7 @@ func (ec *executionContext) marshalNProject2ᚕprojectsᚑandᚑtasksᚑapiᚋin
 	return ret
 }
 
-func (ec *executionContext) marshalNProject2ᚖprojectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐProject(ctx context.Context, sel ast.SelectionSet, v *model.Project) graphql.Marshaler {
+func (ec *executionContext) marshalNProject2ᚖgithubᚗcomᚋnickbg321ᚋprojectᚑtrackerᚑapiᚋinternalᚋgraphqlᚋmodelᚐProject(ctx context.Context, sel ast.SelectionSet, v *model.Project) graphql.Marshaler {
 	if v == nil {
 		graphql.AddInvalidNullError(ctx, "Project!")
 		return graphql.Null
@@ -4274,7 +4274,7 @@ func (ec *executionContext) marshalNProject2ᚖprojectsᚑandᚑtasksᚑapiᚋin
 	return ec._Project(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNProjectPage2ᚖprojectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐProjectPage(ctx context.Context, sel ast.SelectionSet, v *model.ProjectPage) graphql.Marshaler {
+func (ec *executionContext) marshalNProjectPage2ᚖgithubᚗcomᚋnickbg321ᚋprojectᚑtrackerᚑapiᚋinternalᚋgraphqlᚋmodelᚐProjectPage(ctx context.Context, sel ast.SelectionSet, v *model.ProjectPage) graphql.Marshaler {
 	if v == nil {
 		graphql.AddInvalidNullError(ctx, "ProjectPage!")
 		return graphql.Null
@@ -4282,13 +4282,13 @@ func (ec *executionContext) marshalNProjectPage2ᚖprojectsᚑandᚑtasksᚑapi�
 	return ec._ProjectPage(ctx, sel, v)
 }
 
-func (ec *executionContext) unmarshalNProjectStatus2projectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐProjectStatus(ctx context.Context, v any) (model.ProjectStatus, error) {
+func (ec *executionContext) unmarshalNProjectStatus2githubᚗcomᚋnickbg321ᚋprojectᚑtrackerᚑapiᚋinternalᚋgraphqlᚋmodelᚐProjectStatus(ctx context.Context, v any) (model.ProjectStatus, error) {
 	var res model.ProjectStatus
 	err := res.UnmarshalGQL(v)
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) marshalNProjectStatus2projectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐProjectStatus(ctx context.Context, sel ast.SelectionSet, v model.ProjectStatus) graphql.Marshaler {
+func (ec *executionContext) marshalNProjectStatus2githubᚗcomᚋnickbg321ᚋprojectᚑtrackerᚑapiᚋinternalᚋgraphqlᚋmodelᚐProjectStatus(ctx context.Context, sel ast.SelectionSet, v model.ProjectStatus) graphql.Marshaler {
 	return v
 }
 
@@ -4306,15 +4306,15 @@ func (ec *executionContext) marshalNString2string(ctx context.Context, sel ast.S
 	return res
 }
 
-func (ec *executionContext) marshalNTask2projectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐTask(ctx context.Context, sel ast.SelectionSet, v model.Task) graphql.Marshaler {
+func (ec *executionContext) marshalNTask2githubᚗcomᚋnickbg321ᚋprojectᚑtrackerᚑapiᚋinternalᚋgraphqlᚋmodelᚐTask(ctx context.Context, sel ast.SelectionSet, v model.Task) graphql.Marshaler {
 	return ec._Task(ctx, sel, &v)
 }
 
-func (ec *executionContext) marshalNTask2ᚕprojectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐTaskᚄ(ctx context.Context, sel ast.SelectionSet, v []model.Task) graphql.Marshaler {
+func (ec *executionContext) marshalNTask2ᚕgithubᚗcomᚋnickbg321ᚋprojectᚑtrackerᚑapiᚋinternalᚋgraphqlᚋmodelᚐTaskᚄ(ctx context.Context, sel ast.SelectionSet, v []model.Task) graphql.Marshaler {
 	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
 		fc := graphql.GetFieldContext(ctx)
 		fc.Result = &v[i]
-		return ec.marshalNTask2projectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐTask(ctx, sel, v[i])
+		return ec.marshalNTask2githubᚗcomᚋnickbg321ᚋprojectᚑtrackerᚑapiᚋinternalᚋgraphqlᚋmodelᚐTask(ctx, sel, v[i])
 	})
 
 	for _, e := range ret {
@@ -4326,7 +4326,7 @@ func (ec *executionContext) marshalNTask2ᚕprojectsᚑandᚑtasksᚑapiᚋinter
 	return ret
 }
 
-func (ec *executionContext) marshalNTask2ᚖprojectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐTask(ctx context.Context, sel ast.SelectionSet, v *model.Task) graphql.Marshaler {
+func (ec *executionContext) marshalNTask2ᚖgithubᚗcomᚋnickbg321ᚋprojectᚑtrackerᚑapiᚋinternalᚋgraphqlᚋmodelᚐTask(ctx context.Context, sel ast.SelectionSet, v *model.Task) graphql.Marshaler {
 	if v == nil {
 		graphql.AddInvalidNullError(ctx, "Task!")
 		return graphql.Null
@@ -4334,7 +4334,7 @@ func (ec *executionContext) marshalNTask2ᚖprojectsᚑandᚑtasksᚑapiᚋinter
 	return ec._Task(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNTaskPage2ᚖprojectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐTaskPage(ctx context.Context, sel ast.SelectionSet, v *model.TaskPage) graphql.Marshaler {
+func (ec *executionContext) marshalNTaskPage2ᚖgithubᚗcomᚋnickbg321ᚋprojectᚑtrackerᚑapiᚋinternalᚋgraphqlᚋmodelᚐTaskPage(ctx context.Context, sel ast.SelectionSet, v *model.TaskPage) graphql.Marshaler {
 	if v == nil {
 		graphql.AddInvalidNullError(ctx, "TaskPage!")
 		return graphql.Null
@@ -4342,13 +4342,13 @@ func (ec *executionContext) marshalNTaskPage2ᚖprojectsᚑandᚑtasksᚑapiᚋi
 	return ec._TaskPage(ctx, sel, v)
 }
 
-func (ec *executionContext) unmarshalNTaskStatus2projectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐTaskStatus(ctx context.Context, v any) (model.TaskStatus, error) {
+func (ec *executionContext) unmarshalNTaskStatus2githubᚗcomᚋnickbg321ᚋprojectᚑtrackerᚑapiᚋinternalᚋgraphqlᚋmodelᚐTaskStatus(ctx context.Context, v any) (model.TaskStatus, error) {
 	var res model.TaskStatus
 	err := res.UnmarshalGQL(v)
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) marshalNTaskStatus2projectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐTaskStatus(ctx context.Context, sel ast.SelectionSet, v model.TaskStatus) graphql.Marshaler {
+func (ec *executionContext) marshalNTaskStatus2githubᚗcomᚋnickbg321ᚋprojectᚑtrackerᚑapiᚋinternalᚋgraphqlᚋmodelᚐTaskStatus(ctx context.Context, sel ast.SelectionSet, v model.TaskStatus) graphql.Marshaler {
 	return v
 }
 
@@ -4380,12 +4380,12 @@ func (ec *executionContext) marshalNUUID2githubᚗcomᚋgoogleᚋuuidᚐUUID(ctx
 	return res
 }
 
-func (ec *executionContext) unmarshalNUpdateProjectInput2projectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐUpdateProjectInput(ctx context.Context, v any) (model.UpdateProjectInput, error) {
+func (ec *executionContext) unmarshalNUpdateProjectInput2githubᚗcomᚋnickbg321ᚋprojectᚑtrackerᚑapiᚋinternalᚋgraphqlᚋmodelᚐUpdateProjectInput(ctx context.Context, v any) (model.UpdateProjectInput, error) {
 	res, err := ec.unmarshalInputUpdateProjectInput(ctx, v)
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) unmarshalNUpdateTaskInput2projectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐUpdateTaskInput(ctx context.Context, v any) (model.UpdateTaskInput, error) {
+func (ec *executionContext) unmarshalNUpdateTaskInput2githubᚗcomᚋnickbg321ᚋprojectᚑtrackerᚑapiᚋinternalᚋgraphqlᚋmodelᚐUpdateTaskInput(ctx context.Context, v any) (model.UpdateTaskInput, error) {
 	res, err := ec.unmarshalInputUpdateTaskInput(ctx, v)
 	return res, graphql.ErrorOnPath(ctx, err)
 }
@@ -4580,14 +4580,14 @@ func (ec *executionContext) marshalODate2ᚖtimeᚐTime(ctx context.Context, sel
 	return res
 }
 
-func (ec *executionContext) marshalOProject2ᚖprojectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐProject(ctx context.Context, sel ast.SelectionSet, v *model.Project) graphql.Marshaler {
+func (ec *executionContext) marshalOProject2ᚖgithubᚗcomᚋnickbg321ᚋprojectᚑtrackerᚑapiᚋinternalᚋgraphqlᚋmodelᚐProject(ctx context.Context, sel ast.SelectionSet, v *model.Project) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}
 	return ec._Project(ctx, sel, v)
 }
 
-func (ec *executionContext) unmarshalOProjectStatus2ᚖprojectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐProjectStatus(ctx context.Context, v any) (*model.ProjectStatus, error) {
+func (ec *executionContext) unmarshalOProjectStatus2ᚖgithubᚗcomᚋnickbg321ᚋprojectᚑtrackerᚑapiᚋinternalᚋgraphqlᚋmodelᚐProjectStatus(ctx context.Context, v any) (*model.ProjectStatus, error) {
 	if v == nil {
 		return nil, nil
 	}
@@ -4596,7 +4596,7 @@ func (ec *executionContext) unmarshalOProjectStatus2ᚖprojectsᚑandᚑtasksᚑ
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) marshalOProjectStatus2ᚖprojectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐProjectStatus(ctx context.Context, sel ast.SelectionSet, v *model.ProjectStatus) graphql.Marshaler {
+func (ec *executionContext) marshalOProjectStatus2ᚖgithubᚗcomᚋnickbg321ᚋprojectᚑtrackerᚑapiᚋinternalᚋgraphqlᚋmodelᚐProjectStatus(ctx context.Context, sel ast.SelectionSet, v *model.ProjectStatus) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}
@@ -4621,14 +4621,14 @@ func (ec *executionContext) marshalOString2ᚖstring(ctx context.Context, sel as
 	return res
 }
 
-func (ec *executionContext) marshalOTask2ᚖprojectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐTask(ctx context.Context, sel ast.SelectionSet, v *model.Task) graphql.Marshaler {
+func (ec *executionContext) marshalOTask2ᚖgithubᚗcomᚋnickbg321ᚋprojectᚑtrackerᚑapiᚋinternalᚋgraphqlᚋmodelᚐTask(ctx context.Context, sel ast.SelectionSet, v *model.Task) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}
 	return ec._Task(ctx, sel, v)
 }
 
-func (ec *executionContext) unmarshalOTaskStatus2ᚖprojectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐTaskStatus(ctx context.Context, v any) (*model.TaskStatus, error) {
+func (ec *executionContext) unmarshalOTaskStatus2ᚖgithubᚗcomᚋnickbg321ᚋprojectᚑtrackerᚑapiᚋinternalᚋgraphqlᚋmodelᚐTaskStatus(ctx context.Context, v any) (*model.TaskStatus, error) {
 	if v == nil {
 		return nil, nil
 	}
@@ -4637,7 +4637,7 @@ func (ec *executionContext) unmarshalOTaskStatus2ᚖprojectsᚑandᚑtasksᚑapi
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) marshalOTaskStatus2ᚖprojectsᚑandᚑtasksᚑapiᚋinternalᚋgraphqlᚋmodelᚐTaskStatus(ctx context.Context, sel ast.SelectionSet, v *model.TaskStatus) graphql.Marshaler {
+func (ec *executionContext) marshalOTaskStatus2ᚖgithubᚗcomᚋnickbg321ᚋprojectᚑtrackerᚑapiᚋinternalᚋgraphqlᚋmodelᚐTaskStatus(ctx context.Context, sel ast.SelectionSet, v *model.TaskStatus) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}

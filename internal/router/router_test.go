@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"projects-and-tasks-api/internal/config"
-	"projects-and-tasks-api/internal/service"
+	"github.com/nickbg321/project-tracker-api/internal/config"
+	"github.com/nickbg321/project-tracker-api/internal/service"
 )
 
 func TestRoutes(t *testing.T) {

@@ -9,8 +9,8 @@ import (
 	"syscall"
 	"time"
 
-	"projects-and-tasks-api/internal/config"
-	"projects-and-tasks-api/internal/server"
+	"github.com/nickbg321/project-tracker-api/internal/config"
+	"github.com/nickbg321/project-tracker-api/internal/server"
 )
 
 const shutdownTimeout = 10 * time.Second

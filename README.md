@@ -178,8 +178,8 @@ The service does not migrate on startup. The image also contains a separate `/mi
 before starting the new version:
 
 ```sh
-docker run --rm -e DATABASE_URL="$DATABASE_URL" --entrypoint /migrate projects-and-tasks-api
-docker run -d -p 8080:8080 -e DATABASE_URL="$DATABASE_URL" projects-and-tasks-api
+docker run --rm -e DATABASE_URL="$DATABASE_URL" --entrypoint /migrate project-tracker-api
+docker run -d -p 8080:8080 -e DATABASE_URL="$DATABASE_URL" project-tracker-api
 ```
 
 Stop the old version before running migration `00003`, which adds the project status. The old version does not know

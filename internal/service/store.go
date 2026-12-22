@@ -6,7 +6,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"projects-and-tasks-api/internal/db"
+	"github.com/nickbg321/project-tracker-api/internal/db"
 )
 
 // Store runs database queries, alone or together in a transaction.

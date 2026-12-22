@@ -12,7 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgproto3"
 
-	"projects-and-tasks-api/internal/config"
+	"github.com/nickbg321/project-tracker-api/internal/config"
 )
 
 // stalledPostgres accepts connections but never answers a query until the

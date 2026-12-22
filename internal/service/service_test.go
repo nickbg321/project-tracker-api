@@ -9,8 +9,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"projects-and-tasks-api/internal/db"
-	"projects-and-tasks-api/internal/service"
+	"github.com/nickbg321/project-tracker-api/internal/db"
+	"github.com/nickbg321/project-tracker-api/internal/service"
 )
 
 // fakeStore records what reaches the database. Calls it does not implement

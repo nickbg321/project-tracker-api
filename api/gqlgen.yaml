@@ -8,8 +8,8 @@ omit_slice_element_pointers: true
 omit_resolver_fields: true
 skip_mod_tidy: true
 models:
-  UUID: { model: projects-and-tasks-api/internal/graphql/model.UUID }
-  Date: { model: projects-and-tasks-api/internal/graphql/model.Date }
+  UUID: { model: github.com/nickbg321/project-tracker-api/internal/graphql/model.UUID }
+  Date: { model: github.com/nickbg321/project-tracker-api/internal/graphql/model.Date }
   Int: { model: github.com/99designs/gqlgen/graphql.Int32 }
   # extraFields are for the resolvers; clients see only what the schema has.
   Project: { fields: { tasks: { resolver: true } } }
@@ -20,9 +20,9 @@ models:
   ProjectPage:
     fields: { items: { resolver: true }, total: { resolver: true } }
     extraFields:
-      Query: { type: projects-and-tasks-api/internal/service.ProjectQuery }
+      Query: { type: github.com/nickbg321/project-tracker-api/internal/service.ProjectQuery }
   TaskPage:
     fields: { items: { resolver: true }, total: { resolver: true } }
     extraFields:
       ProjectID: { type: github.com/google/uuid.UUID }
-      Query: { type: projects-and-tasks-api/internal/service.TaskQuery }
+      Query: { type: github.com/nickbg321/project-tracker-api/internal/service.TaskQuery }

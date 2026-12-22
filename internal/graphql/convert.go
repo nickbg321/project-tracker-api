@@ -7,8 +7,8 @@ import (
 
 	gqlgen "github.com/99designs/gqlgen/graphql"
 
-	"projects-and-tasks-api/internal/graphql/model"
-	"projects-and-tasks-api/internal/service"
+	"github.com/nickbg321/project-tracker-api/internal/graphql/model"
+	"github.com/nickbg321/project-tracker-api/internal/service"
 )
 
 // text returns an optional string, or "" when it was left out.

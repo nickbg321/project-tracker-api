@@ -6,7 +6,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"projects-and-tasks-api/internal/db"
+	"github.com/nickbg321/project-tracker-api/internal/db"
 )
 
 // Status is a task's progress. Lateness is separate: see Task.Overdue.

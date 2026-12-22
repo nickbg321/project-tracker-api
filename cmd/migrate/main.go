@@ -9,8 +9,8 @@ import (
 	"os/signal"
 	"syscall"
 
-	"projects-and-tasks-api/db"
-	"projects-and-tasks-api/internal/config"
+	"github.com/nickbg321/project-tracker-api/db"
+	"github.com/nickbg321/project-tracker-api/internal/config"
 )
 
 func main() {

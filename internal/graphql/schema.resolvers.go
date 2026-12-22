@@ -7,10 +7,10 @@ package graphql
 
 import (
 	"context"
-	"projects-and-tasks-api/internal/graphql/model"
-	"projects-and-tasks-api/internal/service"
 
 	"github.com/google/uuid"
+	"github.com/nickbg321/project-tracker-api/internal/graphql/model"
+	"github.com/nickbg321/project-tracker-api/internal/service"
 )
 
 // CreateProject is the resolver for the createProject field.

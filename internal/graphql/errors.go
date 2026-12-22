@@ -12,8 +12,8 @@ import (
 	gqlgen "github.com/99designs/gqlgen/graphql"
 	"github.com/vektah/gqlparser/v2/gqlerror"
 
-	"projects-and-tasks-api/internal/graphql/model"
-	"projects-and-tasks-api/internal/service"
+	"github.com/nickbg321/project-tracker-api/internal/graphql/model"
+	"github.com/nickbg321/project-tracker-api/internal/service"
 )
 
 // presentError gives every error the code that REST uses for it. Only messages

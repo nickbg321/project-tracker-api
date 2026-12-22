@@ -7,8 +7,8 @@ import (
 	"github.com/swaggest/swgui"
 	"github.com/swaggest/swgui/v5emb"
 
-	"projects-and-tasks-api/api"
-	"projects-and-tasks-api/internal/rest"
+	"github.com/nickbg321/project-tracker-api/api"
+	"github.com/nickbg321/project-tracker-api/internal/rest"
 )
 
 // addRESTDocs serves Swagger UI at the base path of the REST API, and the contract that it shows.

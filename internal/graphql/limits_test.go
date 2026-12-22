@@ -11,8 +11,8 @@ import (
 
 	"github.com/99designs/gqlgen/graphql/introspection"
 
-	"projects-and-tasks-api/internal/graphql"
-	"projects-and-tasks-api/internal/service"
+	"github.com/nickbg321/project-tracker-api/internal/graphql"
+	"github.com/nickbg321/project-tracker-api/internal/service"
 )
 
 const (

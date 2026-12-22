@@ -1,4 +1,4 @@
-module projects-and-tasks-api
+module github.com/nickbg321/project-tracker-api
 
 go 1.27
 

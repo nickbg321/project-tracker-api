@@ -6,12 +6,12 @@ import (
 	"bytes"
 	"fmt"
 	"io"
-	"projects-and-tasks-api/internal/service"
 	"strconv"
 	"time"
 
 	"github.com/99designs/gqlgen/graphql"
 	"github.com/google/uuid"
+	"github.com/nickbg321/project-tracker-api/internal/service"
 )
 
 type CreateProjectInput struct {

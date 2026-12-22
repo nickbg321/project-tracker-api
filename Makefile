@@ -2,7 +2,7 @@
 GO_IMAGE     := golang:1.27
 SQLC_IMAGE   := sqlc/sqlc:1.31.1
 OAPI_CODEGEN := github.com/oapi-codegen/oapi-codegen/v2/cmd/oapi-codegen@v2.9.0
-IMAGE        ?= projects-and-tasks-api:latest
+IMAGE        ?= project-tracker-api:latest
 PROJECTS     ?= 20000
 
 DOCKER_RUN := docker run --rm -u $(shell id -u):$(shell id -g) -v "$(CURDIR)":/src -w /src

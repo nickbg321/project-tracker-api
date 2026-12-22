@@ -11,8 +11,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"projects-and-tasks-api/internal/service"
-	"projects-and-tasks-api/test/dbtest"
+	"github.com/nickbg321/project-tracker-api/internal/service"
+	"github.com/nickbg321/project-tracker-api/test/dbtest"
 )
 
 func must[T any](v T, err error) func(*testing.T) T {

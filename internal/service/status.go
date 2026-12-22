@@ -5,7 +5,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"projects-and-tasks-api/internal/db"
+	"github.com/nickbg321/project-tracker-api/internal/db"
 )
 
 // ProjectStatus says whether the work on a project is finished. It follows

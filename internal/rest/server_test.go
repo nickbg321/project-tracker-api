@@ -19,11 +19,11 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
-	"projects-and-tasks-api/internal/config"
-	"projects-and-tasks-api/internal/db"
-	"projects-and-tasks-api/internal/rest/api"
-	"projects-and-tasks-api/internal/router"
-	"projects-and-tasks-api/internal/service"
+	"github.com/nickbg321/project-tracker-api/internal/config"
+	"github.com/nickbg321/project-tracker-api/internal/db"
+	"github.com/nickbg321/project-tracker-api/internal/rest/api"
+	"github.com/nickbg321/project-tracker-api/internal/router"
+	"github.com/nickbg321/project-tracker-api/internal/service"
 )
 
 const (

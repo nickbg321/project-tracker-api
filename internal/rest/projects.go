@@ -3,8 +3,8 @@ package rest
 import (
 	"context"
 
-	"projects-and-tasks-api/internal/rest/api"
-	"projects-and-tasks-api/internal/service"
+	"github.com/nickbg321/project-tracker-api/internal/rest/api"
+	"github.com/nickbg321/project-tracker-api/internal/service"
 )
 
 func (h *handler) ListProjects(ctx context.Context, r api.ListProjectsRequestObject) (api.ListProjectsResponseObject, error) {
